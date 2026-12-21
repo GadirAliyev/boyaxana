@@ -28,13 +28,15 @@ Qiymət və litr hesabını AI uydurmur: hamısı Python funksiyalarında hesabl
 | `katalog.py` | 39 məhsul — hər biri **dictionary** (ad, sərfiyyat, qablar, qiymətlər) |
 | `hesablamalar.py` | **Funksiyalar**: rəng → baza, divar sahəsi, litr, ən ucuz qablar, səbət linki |
 | `meslehetci.py` | **Gemini API**, sistem təlimatı, funksiya çağırışı dövrü, söhbət |
-| `test_meslehetci.py` | 11 test (`unittest`), saxta Gemini ilə dövr testi |
+| `test_meslehetci.py` | 12 test (`unittest`), saxta Gemini ilə dövr testi |
 
 ## Kursda keçilən mövzular
 | Mövzu | Harada |
 |---|---|
 | Funksiyalar, arqumentlər, default dəyərlər | `boya_hesabla(mehsul_adi, dosheme_sahesi=0, ..., qat_sayi=2)` |
 | Dictionary, list | `MEHSULLAR`, `TOVSIYE_CEDVELI` (dictionary içində dictionary), `FUNKSIYALAR` |
+| Set | `ACIQ_RENGLER`, `TUND_RENGLER`; `reng_bazasi()`-da kəsişmə `&`, `movcud_rengler()` — set comprehension |
+| Tuple | `BAZALAR` dictionary-sinin açarları: `("daxili", "B")` |
 | Şərt operatorları | `reng_bazasi()`: ağ → ağ boya, açıq → B baza, tünd → C baza |
 | Dövrlər, rekursiya | `en_ucuz_qablar()`: bütün qab kombinasiyalarını yoxlayır |
 | Xəta idarəsi | `try/except` funksiya çağırışında və API-də |

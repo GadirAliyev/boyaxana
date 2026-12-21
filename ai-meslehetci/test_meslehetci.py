@@ -4,7 +4,7 @@ import unittest
 from types import SimpleNamespace
 
 import meslehetci as M
-from hesablamalar import (boya_hesabla, divar_sahesi, en_ucuz_qablar, lazim_olan_litr, mehsul_tap,
+from hesablamalar import (boya_hesabla, movcud_rengler, divar_sahesi, en_ucuz_qablar, lazim_olan_litr, mehsul_tap,
                           mehsul_tovsiye_et, qab_litri, reng_bazasi, sebet_linki)
 
 
@@ -16,6 +16,13 @@ class Hesablamalar(unittest.TestCase):
         self.assertEqual(reng_bazasi("açıq mavi"), "B")
         self.assertEqual(reng_bazasi("tünd yaşıl"), "C")
         self.assertEqual(reng_bazasi("bordo"), "C")
+        self.assertEqual(reng_bazasi("tünd boz"), "C")
+
+    def test_set(self):
+        r = movcud_rengler()
+        self.assertIsInstance(r, set)
+        self.assertTrue({"Ağ", "Qara", "Boz"} <= r)                          # alt çoxluq
+        self.assertEqual(len(r), len(set(r)))
 
     def test_qab_litri(self):
         self.assertEqual(qab_litri("2.5 L"), 2.5)

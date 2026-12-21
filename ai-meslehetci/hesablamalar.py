@@ -19,7 +19,7 @@ EHTIYAT = 1.10               # 10% ehtiyat
 # Rəng sözləri → hansı baza lazımdır
 ACIQ_RENGLER = {"bej", "krem", "fil sümüyü", "fildişi", "süd", "qum", "açıq boz", "açıq mavi", "açıq yaşıl",
                 "pudra", "çəhrayı", "şampan", "vanil", "pastel", "açıq"}
-TUND_RENGLER = {"tünd", "qırmızı", "göy", "mavi", "yaşıl", "qəhvəyi", "bordo", "qara", "antrasit", "tünd boz",
+TUND_RENGLER = {"tünd", "qırmızı", "göy", "mavi", "yaşıl", "qəhvəyi", "bordo", "qara", "antrasit",
                 "narıncı", "sarı", "zeytun", "terrakota"}
 AG_SOZLER = {"ağ", "beyaz", "qar ağı"}
 
@@ -56,13 +56,24 @@ def qab_litri(hecm: str) -> float:
 
 
 def reng_bazasi(reng: str) -> str:
-    """Rəngə görə hansı boya lazımdır: 'ağ', 'B' (açıq tonlar) və ya 'C' (tünd tonlar)."""
+    """Rəngə görə hansı boya lazımdır: 'ağ', 'B' (açıq tonlar) və ya 'C' (tünd tonlar).
+
+    Set əməliyyatları: `in` (üzvlük) və `&` (kəsişmə).
+    """
     r = reng.strip().lower()
+    sozler = set(r.replace(",", " ").split())          # "tünd yaşıl" → {"tünd", "yaşıl"}
     if not r or r in AG_SOZLER:
         return "ağ"
-    if any(s in r for s in TUND_RENGLER) and "açıq" not in r:
+    if r in ACIQ_RENGLER or "açıq" in sozler:
+        return "B"
+    if sozler & TUND_RENGLER:                           # ortaq söz varsa → tünd rəng
         return "C"
     return "B"   # bej, krem, pastel və digər açıq tonlar
+
+
+def movcud_rengler() -> set:
+    """Kataloqdakı bütün hazır rənglər (təkrarsız) — set comprehension."""
+    return {reng for m in MEHSULLAR for reng in m["rengler"]}
 
 
 def divar_sahesi(dosheme_sahesi: float = 0, uzunluq: float = 0, en: float = 0,
