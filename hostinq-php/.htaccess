@@ -1,0 +1,13 @@
+# HTTPS-ə yönləndirmə
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# config.php birbaşa açılmasın
+<Files "config.php">
+  Require all denied
+</Files>
+# Şəkilləri brauzer yadda saxlasın
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/jpeg "access plus 30 days"
+</IfModule>

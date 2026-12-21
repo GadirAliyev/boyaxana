@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boyaxana — Polistar boyalarının onlayn mağazası</title>
+<meta name="description" content="Polistar interyer, fasad, sintetik və sellülozik boyalar, astarlar, laklar. Rəng və həcm seçin, Bakıda 24 saata çatdırılma. Boya kalkulyatoru.">
+<link rel="canonical" href="https://boyaxana.az/">
+<meta property="og:title" content="Boyaxana — onlayn boya mağazası">
+<meta property="og:description" content="Polistar boyaları: kataloq, qiymətlər, Bakıda çatdırılma.">
+<meta property="og:image" content="https://boyaxana.az/img/ultra.jpg">
+<meta property="og:url" content="https://boyaxana.az/">
+<meta name="theme-color" content="#14248f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f3bd6'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23ffd21f'/%3E%3C/svg%3E">
+<meta name="claude:search" content="Boya satışı üçün onlayn mağaza: interyer, eksteryer, sellülozik və sintetik boyalar, astarlar, laklar və tinerlər kataloqu. Alıcı kateqoriya üzrə süzür, rəng və qab həcmi seçir, səbətə əlavə edir və çatdırılma ilə sifariş verir. Boya miqdarı kalkulyatoru da var. E-commerce vitrini, internet mağazası.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively hardware-store confidence, clear and practical
+   IDEA: a paint fan deck / colour chip strip — every section is a colour chip
+   PICTURE: big hero scene of stacked paint cans with a wet brush stroke
+   COLOUR and TYPE: deep ultramarine field, white, signal yellow accent; Montserrat 900 + Inter
+   LAYOUT: header, hero scene, catalogue grid with filters, calculator, cart drawer, checkout */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1030);--soft:light-dark(#f2f4fb,#141a44);--ink:light-dark(#0d1233,#eef0ff);--mut:light-dark(#555c80,#a9afd6);--blue:#1f3bd6;--deep:light-dark(#14248f,#0b1030);--yel:#ffd21f;--line:light-dark(#dde1f0,#262e66);--card:light-dark(#fff,#111743)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.btn{background:var(--yel);color:#0d1233;font-weight:700;padding:0 20px}
+.ghost{background:transparent;border:2px solid var(--line);padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff}
+.hd{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:1340px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font:900 22px Montserrat,sans-serif;color:#fff;text-decoration:none}
+.logo i{width:30px;height:30px;border-radius:8px;background:conic-gradient(var(--yel) 0 25%,#ff5a3c 0 50%,#2ec4a6 0 75%,#fff 0)}
+.hd nav{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}.hd nav a{color:#dfe4ff;text-decoration:none;font-weight:500}
+.cartb{background:var(--yel);color:#0d1233;font-weight:800;padding:0 16px;display:flex;align-items:center;gap:8px}
+.cartb b{background:#0d1233;color:var(--yel);border-radius:99px;padding:0 8px;font-size:14px}
+@media(max-width:700px){.hd nav{display:none}.cartb{margin-left:auto}}
+</style>
+<header><div class="hd">
+  <a class="logo" href="#top"><i></i>Boyaxana</a>
+  <nav><a href="#katalog">Kataloq</a><a href="#kalkulyator">Kalkulyator</a><a href="#catdirilma">Çatdırılma</a><a href="#sertler">Şərtlər</a></nav>
+  <button class="cartb" id="openCart" aria-label="Səbəti aç">Səbət <b id="cnt">0</b></button>
+</div></header>
+
+<style>
+.hero{background:var(--blue);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,56px);font-weight:900}
+.hero p{font-size:18px;color:#dfe4ff;max-width:34em}
+.hero .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.hero .ghost{border-color:#ffffff66;color:#fff;display:inline-flex;align-items:center;text-decoration:none;border-radius:12px}
+.perks{display:flex;gap:22px;flex-wrap:wrap;margin-top:26px;font-size:14px;color:#c9d1ff}.perks b{display:block;color:#fff;font-size:20px;font-family:Montserrat}
+.scene{width:100%;height:auto;max-height:420px}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.scene{order:-1;max-height:260px}}
+.stroke{stroke-dasharray:900;stroke-dashoffset:900;animation:paint 1.6s .3s ease-out forwards}@keyframes paint{to{stroke-dashoffset:0}}
+</style>
+<section class="band hero" id="top"><div>
+  <h1>Evinizin rəngi bir kliklə qapınızda</h1>
+  <p>Polistar interyer, eksteryer, sellülozik və sintetik boyaları: astarlar, laklar, tinerlər. Rəngi və həcmi seçin, Bakı daxilində 24 saata çatdıraq.</p>
+  <div class="row"><a class="btn" href="#katalog" style="display:inline-flex;align-items:center;border-radius:12px;text-decoration:none">Kataloqa keç</a><a class="ghost" href="#kalkulyator">Nə qədər boya lazımdır?</a></div>
+  <div class="perks"><span><b>39</b>Polistar məhsulu</span><span><b>24 saat</b>Bakıda çatdırılma</span><span><b>100 ₼-dan</b>pulsuz çatdırılma</span></div>
+</div>
+<svg class="scene" viewBox="0 0 560 400" role="img" aria-label="Boya qabları və fırça zolağı">
+  <defs><linearGradient id="met" x1="0" x2="1"><stop offset="0" stop-color="#9aa3c7"/><stop offset=".45" stop-color="#f4f6ff"/><stop offset="1" stop-color="#7d86ad"/></linearGradient>
+  <g id="can"><rect x="-70" y="-10" width="140" height="150" rx="10" fill="url(#met)"/><ellipse cx="0" cy="-10" rx="70" ry="16" fill="#c7cde6"/><ellipse cx="0" cy="-10" rx="58" ry="11" fill="#8a93b8"/><path d="M-66 0 Q0 -70 66 0" fill="none" stroke="#2a2f55" stroke-width="4"/><ellipse cx="0" cy="140" rx="70" ry="16" fill="#00000033"/></g></defs>
+  <path class="stroke" d="M10 330 C140 290 260 360 400 310 S540 300 555 280" fill="none" stroke="#ffd21f" stroke-width="58" stroke-linecap="round"/>
+  <ellipse cx="300" cy="372" rx="240" ry="18" fill="#0b155f55"/>
+  <g transform="translate(180 200)"><use href="#can"/><rect x="-70" y="30" width="140" height="70" fill="#ff5a3c"/><text x="0" y="72" text-anchor="middle" font-family="Montserrat" font-weight="900" font-size="20" fill="#fff">MAT</text></g>
+  <g transform="translate(380 150)"><use href="#can"/><rect x="-70" y="30" width="140" height="70" fill="#2ec4a6"/><text x="0" y="72" text-anchor="middle" font-family="Montserrat" font-weight="900" font-size="20" fill="#fff">FASAD</text></g>
+  <g transform="translate(300 250) scale(.7)"><use href="#can"/><rect x="-70" y="30" width="140" height="70" fill="#ffd21f"/><text x="0" y="74" text-anchor="middle" font-family="Montserrat" font-weight="900" font-size="22" fill="#0d1233">EMAL</text></g>
+  <g transform="translate(470 250) rotate(-35)"><rect x="-10" y="-120" width="20" height="90" rx="8" fill="#8b5a2b"/><rect x="-16" y="-34" width="32" height="20" fill="#c7cde6"/><rect x="-18" y="-16" width="36" height="46" rx="4" fill="#ffd21f"/></g>
+</svg>
+</section>
+
+<style>
+.cat{background:var(--bg)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0 24px}
+.chip{background:var(--soft);padding:0 16px;border-radius:99px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff}
+.srch{flex:1 1 220px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card)}
+select.sort{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.pic{height:170px;display:grid;place-items:center;transition:background .3s}
+.pic svg{height:140px}.ph img{width:100%;height:100%;object-fit:cover}
+.tin{display:block;width:100%;margin-top:4px;min-height:40px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);font-size:16px}
+.body{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.body h3{font-size:18px}.tag{font-size:13px;color:var(--mut)}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:30px;height:30px;min-height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.sz{display:flex;gap:6px;flex-wrap:wrap}.sz button{min-height:36px;padding:0 10px;background:var(--soft);font-size:14px;font-weight:600;border-radius:8px}
+.sz button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.buy{display:flex;align-items:center;justify-content:space-between;margin-top:auto;gap:10px}
+.price{font:800 22px Montserrat,sans-serif;white-space:nowrap}
+.cname{font-size:13px;color:var(--mut)}
+@media(max-width:600px){#chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);scrollbar-width:none}#chips .chip{flex:none}}
+.empty{padding:40px;text-align:center;color:var(--mut);background:var(--soft);border-radius:18px}
+</style>
+<section class="band cat" id="katalog"><div class="wrap">
+  <h2 style="font-size:clamp(28px,4vw,40px)">Kataloq</h2>
+  <div class="tools" id="chips"></div>
+  <div class="tools" style="margin-top:-12px"><input class="srch" id="q" type="search" placeholder="Məhsul axtar: məs. Ultra, fasad, lak, tiner"><select class="sort" id="sort" aria-label="Sırala"><option value="pop">Populyar</option><option value="asc">Ucuzdan bahaya</option><option value="desc">Bahadan ucuza</option></select></div>
+  <div class="grid" id="grid"></div>
+  <p class="tag" style="margin-top:14px">Qiymətlər manatla göstərilib. B və C bazalar sizin rəng kodunuza görə tonlanır. Rənglər ekranda fərqli görünə bilər, ona görə dəqiq çalarlığı satış nöqtəsindəki rəng kataloqunda yoxlayın.</p>
+</div></section>
+
+<style>
+.calc{background:var(--soft)}
+.cg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.f{display:grid;gap:14px}.f label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.f input,.f select{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card)}
+.res{background:var(--deep);color:#fff;border-radius:22px;padding:28px}
+.res .big{font:900 clamp(44px,7vw,72px) Montserrat,sans-serif;color:var(--yel);line-height:1}
+.res p{color:#c9d1ff;margin:10px 0 0}
+@media(max-width:760px){.cg{grid-template-columns:1fr}}
+</style>
+<section class="band calc" id="kalkulyator"><div class="wrap cg">
+  <div><h2 style="font-size:clamp(28px,4vw,40px);margin-bottom:16px">Boya kalkulyatoru</h2>
+  <div class="f">
+    <label>Otağın uzunluğu, m <input id="cl" type="number" min="0" step=".1" value="5"></label>
+    <label>Otağın eni, m <input id="cw" type="number" min="0" step=".1" value="4"></label>
+    <label>Tavanın hündürlüyü, m <input id="ch" type="number" min="0" step=".1" value="2.8"></label>
+    <label>Qapı və pəncərə sayı <input id="co" type="number" min="0" step="1" value="2"></label>
+    <label>Qat sayı <select id="cc"><option>1</option><option selected>2</option><option>3</option></select></label>
+  </div></div>
+  <div class="res" aria-live="polite"><div class="tag" style="color:#c9d1ff">Sizə lazım olan</div><div class="big" id="cres">0 L</div><p id="cdet"></p><p id="crec"></p></div>
+</div></section>
+
+<style>
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.info div{border-top:6px solid var(--c);padding-top:14px}.info h3{font-size:20px;margin-bottom:6px}.info p{margin:0;color:var(--mut)}
+footer{background:var(--deep);color:#c9d1ff;font-size:14px}footer a{color:#fff}
+.terms{margin-top:28px;display:grid;gap:10px}.terms details{background:var(--soft);border-radius:14px;padding:14px 18px}.terms summary{cursor:pointer;font-weight:700;min-height:28px}.terms p{color:var(--mut)}
+.wa{position:fixed;left:16px;bottom:16px;z-index:30;background:#25d366;color:#fff;font-weight:700;border-radius:99px;padding:12px 18px;text-decoration:none;box-shadow:0 6px 20px #0003}
+.wabtn{display:flex;align-items:center;justify-content:center;background:#25d366;color:#fff;font-weight:800;border-radius:12px;min-height:48px;text-decoration:none}
+</style>
+<section class="band" id="catdirilma"><div class="wrap info">
+  <div style="--c:var(--blue)"><h3>Çatdırılma</h3><p>Bakı daxilində 24 saat ərzində, 5 ₼. 100 ₼-dan yuxarı sifarişlərdə pulsuz. Sumqayıt və Abşeron — 8 ₼.</p></div>
+  <div style="--c:#ff5a3c"><h3>Ödəniş</h3><p>Çatdırılma zamanı nağd və ya kartla. Hüquqi şəxslər üçün köçürmə ilə hesab-faktura.</p></div>
+  <div style="--c:#2ec4a6"><h3>Rəng qarışdırma</h3><p>Kataloqda olmayan çalarlığı kodla göndərin — maşınla tonlayıb hazırlayaq.</p></div>
+  <div style="--c:var(--yel)"><h3>Qaytarma</h3><p>Açılmamış və tonlanmamış qabları 14 gün ərzində qaytarmaq olar.</p></div>
+</div>
+<div class="wrap terms" id="sertler">
+  <details><summary>Çatdırılma və qaytarma şərtləri</summary>
+  <p>Sifariş operatorumuzun zəngi ilə təsdiqləndikdən sonra hazırlanır. Bakı daxilində çatdırılma 24 saat ərzində, digər yerlərə 1–3 iş günü ərzində həyata keçirilir. Məhsulu kuryerin yanında yoxlayın: qab zədəlidirsə, qəbul etməyə bilərsiniz.</p>
+  <p>Açılmamış, zədələnməmiş və tonlanmamış məhsulları çek ilə 14 gün ərzində qaytara bilərsiniz. Sifarişlə rəng koduna görə tonlanmış boyalar geri qaytarılmır. Qaytarmanın çatdırılma xərci alıcıya aiddir, zavod qüsuru olduqda isə mağazaya.</p></details>
+  <details><summary>Məxfilik</summary>
+  <p>Sifariş zamanı verdiyiniz ad, telefon və ünvan ancaq sifarişin təsdiqi və çatdırılması üçün istifadə olunur və üçüncü şəxslərə satılmır.</p></details>
+</div></section>
+<footer class="band"><div class="wrap" style="display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between"><span><b style="color:#fff">Boyaxana</b> — onlayn boya mağazası</span><span id="contact"></span></div><div class="wrap" style="margin-top:10px;opacity:.7">© <span id="yr"></span> Boyaxana · boyaxana.az</div></footer>
+<a class="wa" id="wa" href="#" aria-label="WhatsApp ilə yazın">WhatsApp</a>
+
+<style>
+.ov{position:fixed;inset:0;background:#0008;z-index:40;display:none}.ov.on{display:block}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(440px,100%);background:var(--bg);z-index:50;transform:translateX(100%);transition:transform .3s;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dl{flex:1;overflow:auto;padding:12px 20px}
+.li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.dot{width:44px;height:44px;border-radius:10px;border:1px solid var(--line)}
+.li small{color:var(--mut);display:block}
+.qty{display:flex;align-items:center;gap:4px}.qty button{min-height:34px;width:34px;background:var(--soft);border-radius:8px}
+.df{padding:16px 20px;border-top:1px solid var(--line);display:grid;gap:8px}
+.tr{display:flex;justify-content:space-between}.tot{font:800 20px Montserrat,sans-serif}
+.ck{display:grid;gap:10px}.ck input,.ck select,.ck textarea{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);width:100%}
+.ck .pay{display:flex;gap:16px;flex-wrap:wrap}.ck .pay label{display:flex;gap:6px;align-items:center}
+.err{color:#e5383b;font-size:14px;min-height:1em}
+.done{text-align:center;padding:30px 10px}.done h3{font-size:26px;margin:10px 0}
+</style>
+<div class="ov" id="ov"></div>
+<aside class="drawer" id="drawer" aria-label="Səbət">
+  <div class="dh"><h3 id="dtitle">Səbət</h3><button class="ghost" id="closeCart" aria-label="Bağla">✕</button></div>
+  <div class="dl" id="dl"></div>
+  <div class="df" id="df"></div>
+</aside>
+
+<script src="config.js" charset="utf-8"></script>
+<script>
+{
+const C=Object.assign({WHATSAPP:"",PHONE_TEXT:"",EMAIL:"",ADDRESS:"",ORDER_URL:"/order",FREE_FROM:100,DELIVERY:{"Bakı":5,"Sumqayıt":8,"Abşeron":8}},window.CONFIG||{});
+const PICK="Mağazadan götürmə";
+const CATS=[["all","Hamısı"],["int","İnteryer"],["ext","Fasad"],["ast","Astar və macun"],["sin","Sintetik"],["lak","Lak və vernik"],["sel","Sellülozik"],["yap","Yapışqan"]];
+const COLORS=[["Ağ","#f7f7f2"],["Qara","#1d1d1f"],["Yaşıl","#2e7d32"],["Mavi","#1f5fbf"],["Sarı","#f2c230"],["Qırmızı","#c62828"],["Boz","#8a8d91"]];
+let tints={};
+const P=[{"id": 1, "n": "Parlaq Boya", "c": "sin", "d": "Parlaq sintetik boya: metal və taxta, daxili və xarici · 8–10 m²/L", "cols": [0, 1, 2, 3, 4, 5, 6], "tint": false, "sz": [["0.75 L", 9.6], ["2.5 L", 25.0], ["15 L", 141.6]], "pop": 8, "img": "img/parlaq.jpg"},
+ {"id": 2, "n": "Parlaq Lux Boya", "c": "sin", "d": "Yüksək parlaq, saralmayan, havaya davamlı · 10–12 m²/L", "cols": [0], "tint": false, "sz": [["0.75 L", 10.0], ["3.75 L", 33.8], ["15 L", 149.9]], "pop": 3, "img": "img/parlaq-lux.jpg"},
+ {"id": 3, "n": "Antipas Boya", "c": "sin", "d": "Metalı pasdan qoruyan boya · 8–12 m²/L", "cols": [0, 1, 2, 3, 4, 5, 6], "tint": false, "sz": [["0.75 L", 6.0], ["2.5 L", 18.4], ["15 L", 98.0]], "pop": 8, "img": "img/antipas.jpg"},
+ {"id": 4, "n": "Mat Boya", "c": "sin", "d": "Mat sintetik boya, daxili və xarici · 8–10 m²/L", "cols": [], "tint": false, "sz": [["0.75 L", 7.4], ["2.5 L", 22.4], ["15 L", 123.9]], "pop": 3, "img": "img/mat.jpg"},
+ {"id": 5, "n": "Alüminium Boya", "c": "sin", "d": "400°C-yə davamlı: radiator, soba, boru, çən · 15–20 m²/L", "cols": [], "tint": false, "sz": [["0.25 L", 4.3], ["0.75 L", 7.7], ["2.5 L", 25.0], ["12 L", 139.9]], "pop": 3, "img": "img/aluminium.jpg"},
+ {"id": 6, "n": "Bronza Boya", "c": "sin", "d": "400°C-yə davamlı, bürünc parıltı · 15–20 m²/L", "cols": [], "tint": false, "sz": [["0.25 L", 7.2]], "pop": 3, "img": "img/bronza.jpg"},
+ {"id": 7, "n": "Yol Cizgi Boyası", "c": "sin", "d": "Asfalt və beton üzərində nişanlama üçün", "cols": [0, 4], "tint": false, "sz": [["15 L", 162.9]], "pop": 3, "img": ""},
+ {"id": 8, "n": "Polistar Tiner", "c": "sin", "d": "Sintetik boya və laklar üçün durulaşdırıcı, alət təmizləyici", "cols": [], "tint": false, "sz": [["0.5 L", 2.2], ["1 L", 4.0], ["2.5 L", 9.0], ["4 L", 14.1]], "pop": 3, "img": "img/sintetik-tiner.jpg"},
+ {"id": 9, "n": "Ultra", "c": "int", "d": "Silikonlu dekorativ boya: yuyulan, antibakterial, rütubətə davamlı · 12–14 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 23.5], ["10 kq", 54.6], ["15 L", 126.0]], "pop": 10, "img": "img/ultra.jpg"},
+ {"id": 10, "n": "PoliLux", "c": "int", "d": "Su əsaslı akril mat boya, suya davamlı, iz qoymur · 10–12 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 21.4], ["10 kq", 48.8], ["15 L", 114.0]], "pop": 7, "img": "img/polilux.jpg"},
+ {"id": 11, "n": "Emerald İpək Mat", "c": "int", "d": "100% akril bağlayıcılı ipək mat boya: UV şüalarına, kirlənməyə və karbonlaşmaya davamlı, 2 qat", "cols": [0], "tint": false, "sz": [["10 kq", 81.6], ["15 L", 158.4]], "pop": 3, "img": "img/emerald.jpg"},
+ {"id": 12, "n": "PoliSutut", "c": "int", "d": "İpək mat, yuyulan, iysiz, suya davamlı · 15–18 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 18.2], ["7.5 L", 45.6], ["15 L", 89.4]], "pop": 3, "img": "img/polisutut.jpg"},
+ {"id": 13, "n": "PoliPlus", "c": "int", "d": "Su əsaslı akril mat daxili boya, plastik görünüş · 10–12 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 15.0], ["10 kq", 38.9], ["15 L", 86.0]], "pop": 9, "img": "img/poliplus.jpg"},
+ {"id": 14, "n": "PoliPlus B baza", "c": "int", "d": "Tonlama bazası: istədiyiniz rəngə maşınla tonlanır", "cols": [], "tint": true, "sz": [["2.5 L", 11.3], ["10 kq", 31.1], ["15 L", 77.3]], "pop": 3, "img": "img/poliplus.jpg"},
+ {"id": 15, "n": "PoliPlus C baza", "c": "int", "d": "Tünd rənglər üçün tonlama bazası", "cols": [], "tint": true, "sz": [["2.5 L", 11.8], ["10 kq", 27.3], ["15 L", 63.3]], "pop": 3, "img": "img/poliplus.jpg"},
+ {"id": 16, "n": "PoliPlastic", "c": "int", "d": "Su əsaslı akril mat daxili boya · 8–10 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 10.4], ["10 kq", 25.2], ["15 L", 59.0]], "pop": 9, "img": "img/poliplastic.jpg"},
+ {"id": 17, "n": "PoliTavan", "c": "int", "d": "Tavan üçün ağ su əsaslı boya", "cols": [0], "tint": false, "sz": [["2.5 L", 7.7], ["10 kq", 18.7], ["15 L", 44.7]], "pop": 3, "img": ""},
+ {"id": 18, "n": "Diamond", "c": "ext", "d": "Su əsaslı parlaq boya: suvaq, beton, taxta, metal · 15–20 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 47.5], ["7.5 L", 118.8], ["15 L", 225.6]], "pop": 3, "img": "img/diamond.jpg"},
+ {"id": 19, "n": "Polisilan", "c": "ext", "d": "Silikonlu akril fasad boyası, 2 qat · 10–12 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 20.0], ["10 kq", 52.8], ["15 L", 120.0]], "pop": 7, "img": "img/polisilan.jpg"},
+ {"id": 20, "n": "PoliAkril", "c": "ext", "d": "Su əsaslı akril mat fasad boyası · 10–12 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 12.5], ["10 kq", 30.8], ["15 L", 74.0]], "pop": 8, "img": "img/poliakril.jpg"},
+ {"id": 21, "n": "PoliAkril B baza", "c": "ext", "d": "Fasad üçün tonlama bazası", "cols": [], "tint": true, "sz": [["2.5 L", 9.8], ["10 kq", 24.1], ["15 L", 60.8]], "pop": 3, "img": "img/poliakril.jpg"},
+ {"id": 22, "n": "PoliAkril C baza", "c": "ext", "d": "Fasad üçün tünd rəng tonlama bazası", "cols": [], "tint": true, "sz": [["2.5 L", 8.4], ["10 kq", 22.0], ["15 L", 57.8]], "pop": 3, "img": "img/poliakril.jpg"},
+ {"id": 23, "n": "PoliTexture", "c": "ext", "d": "Hazır akril relyefli fasad örtüyü · 1–1.5 m²/kq", "cols": [0], "tint": false, "sz": [["15 L", 66.3]], "pop": 3, "img": "img/politexture.jpg"},
+ {"id": 24, "n": "Premier Astar", "c": "ast", "d": "Akril-silikon astar, su ilə 1:1 · 11–13 m²/L", "cols": [], "tint": false, "sz": [["2.5 L", 13.5], ["10 kq", 29.0], ["15 L", 49.7]], "pop": 3, "img": "img/premier-astar.jpg"},
+ {"id": 25, "n": "Betonakontakt", "c": "ast", "d": "Gips suvağın betona yapışması üçün kvarslı astar · 4–7 m²/kq", "cols": [], "tint": false, "sz": [["2.5 L", 11.3], ["10 kq", 20.7], ["15 L", 42.1]], "pop": 3, "img": "img/betonakontakt.jpg"},
+ {"id": 26, "n": "Exterior akril macun", "c": "ast", "d": "Fasad şpaklyovkası: səthi hamarlayır, çatları doldurur", "cols": [], "tint": false, "sz": [["2.5 L", 10.5], ["10 kq", 20.1], ["15 L", 45.5]], "pop": 3, "img": "img/exterior.jpg"},
+ {"id": 27, "n": "Binder", "c": "ast", "d": "Yapışmanı artıran astar, su ilə 1:7 (daxili), 1:5 (xarici)", "cols": [], "tint": false, "sz": [["1 kq", 7.1], ["4 kq", 21.3]], "pop": 3, "img": "img/binder.jpg"},
+ {"id": 28, "n": "Parket Lak Parlaq", "c": "lak", "d": "Sərt, suya davamlı parlaq parket lakı · 17 m²/L", "cols": [], "tint": false, "sz": [["0.75 L", 7.6], ["2.5 L", 21.6], ["12 L", 90.9], ["15 L", 100.3]], "pop": 3, "img": "img/parket-lak.jpg"},
+ {"id": 29, "n": "Parket Lak İpək Mat", "c": "lak", "d": "İpək mat parket lakı, aşınmaya davamlı", "cols": [], "tint": false, "sz": [["0.75 L", 9.8], ["2.5 L", 25.4], ["15 L", 115.7]], "pop": 3, "img": "img/parket-lak.jpg"},
+ {"id": 30, "n": "Parket Lak Mat", "c": "lak", "d": "Mat parket lakı", "cols": [], "tint": false, "sz": [["0.75 L", 11.1], ["2.5 L", 29.5], ["15 L", 125.5]], "pop": 3, "img": "img/parket-lak.jpg"},
+ {"id": 31, "n": "Yat Vernik", "c": "lak", "d": "Taxtanı su və rütubətdən qoruyan sərt lak · 17 m²/L", "cols": [], "tint": false, "sz": [["0.75 L", 7.6], ["2.5 L", 21.6], ["12 L", 100.3]], "pop": 3, "img": "img/yat-vernik.jpg"},
+ {"id": 32, "n": "Rəngli Lak", "c": "lak", "d": "Taxtaya rəng verən lak", "cols": [], "tint": false, "sz": [["0.75 L", 8.4], ["2.5 L", 23.3]], "pop": 3, "img": ""},
+ {"id": 33, "n": "Sellülozik Boya", "c": "sel", "d": "Parlaq; MDF, taxta, metal mebel üçün, püskürtmə · 8–10 m²/L", "cols": [], "tint": false, "sz": [["0.75 L", 11.0], ["2.5 L", 30.8], ["15 L", 128.7]], "pop": 3, "img": "img/sel-boya.jpg"},
+ {"id": 34, "n": "Sellülozik Boya Mat Ağ", "c": "sel", "d": "Mebel üçün mat ağ sellülozik boya", "cols": [0], "tint": false, "sz": [["0.75 L", 13.3], ["2.5 L", 34.6], ["15 L", 129.8]], "pop": 3, "img": "img/sel-boya.jpg"},
+ {"id": 35, "n": "Sellülozik Astar", "c": "sel", "d": "Sellülozik boyadan əvvəl astar qatı", "cols": [], "tint": false, "sz": [["0.75 L", 8.8], ["2.5 L", 28.8], ["15 L", 92.1]], "pop": 3, "img": ""},
+ {"id": 36, "n": "Sellülozik Dolğu", "c": "sel", "d": "Taxta səthləri doldurub hamarlayan vernik · 10 m²/L", "cols": [], "tint": false, "sz": [["0.75 L", 8.3], ["2.5 L", 23.9], ["10 L", 98.0], ["12 L", 109.2]], "pop": 3, "img": "img/sel-dolgu.jpg"},
+ {"id": 37, "n": "Hammerton Boya", "c": "sel", "d": "Çəkic effektli metal boyası: qapı, darvaza, panel", "cols": [], "tint": false, "sz": [["0.75 L", 10.4], ["2.5 L", 28.7]], "pop": 3, "img": "img/hammerton.jpg"},
+ {"id": 38, "n": "Sellülozik Tiner", "c": "sel", "d": "Nitrosellüloz boya, astar və laklar üçün durulaşdırıcı", "cols": [], "tint": false, "sz": [["0.75 L", 6.3], ["2.5 L", 13.6], ["3.75 L", 20.0], ["12 L", 61.4]], "pop": 3, "img": "img/sel-tiner.jpg"},
+ {"id": 39, "n": "PoliTutgal", "c": "yap", "d": "Kağız, taxta və mebel üçün yapışqan", "cols": [], "tint": false, "sz": [["1 kq", 6.2], ["2.5 L", 14.8], ["10 kq", 39.6], ["25 kq", 100.3]], "pop": 3, "img": "img/tutqal.jpg"}];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const fmt=n=>n.toFixed(2).replace(/\.00$/,"")+" ₼";
+let cat="all",sel={},cart=[];
+try{cart=JSON.parse(localStorage.getItem("bx-cart3")||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem("bx-cart3",JSON.stringify(cart))}catch(e){}};
+P.forEach(p=>sel[p.id]={col:p.cols[0]??-1,sz:0});
+
+const canSvg=(hex,tool)=>tool?`<svg viewBox="0 0 120 140"><g transform="rotate(-30 60 70)"><rect x="52" y="10" width="16" height="70" rx="7" fill="#8b5a2b"/><rect x="44" y="78" width="32" height="14" fill="#c7cde6"/><rect x="40" y="90" width="40" height="40" rx="5" fill="#2a2f55"/></g></svg>`:
+`<svg viewBox="0 0 120 140"><rect x="15" y="25" width="90" height="105" rx="8" fill="#e6e9f5"/><ellipse cx="60" cy="25" rx="45" ry="10" fill="#c7cde6"/><rect x="15" y="55" width="90" height="50" fill="${hex}" stroke="#0002"/><path d="M18 30 Q60 -15 102 30" fill="none" stroke="#2a2f55" stroke-width="3"/></svg>`;
+
+$("#chips").innerHTML=CATS.map(([k,v])=>`<button class="chip" data-c="${k}" aria-pressed="${k==cat}">${v}</button>`).join("");
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cat=b.dataset.c;document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
+$("#grid").addEventListener("input",e=>{const i=e.target.closest("[data-tint]");if(i)tints[+i.closest(".card").dataset.id]=i.value});
+$("#q").addEventListener("input",render);$("#sort").addEventListener("change",render);
+
+function render(){
+ const q=$("#q").value.trim().toLowerCase(),s=$("#sort").value;
+ let L=P.filter(p=>(cat=="all"||p.c==cat)&&(!q||(p.n+" "+p.d).toLowerCase().includes(q)));
+ L.sort((a,b)=>s=="asc"?a.sz[0][1]-b.sz[0][1]:s=="desc"?b.sz[0][1]-a.sz[0][1]:b.pop-a.pop);
+ $("#grid").innerHTML=L.length?L.map(p=>{const st=sel[p.id],col=COLORS[st.col],hex=col?col[1]:"#c7cde6",tool=false;
+  return `<article class="card" data-id="${p.id}"><div class="pic${p.img?" ph":""}" style="background:${p.img?"#fff":hex+"55"}">${p.img?`<img src="${p.img}" alt="${p.n}" loading="lazy">`:canSvg(hex,tool)}</div><div class="body">
+  <span class="tag">${CATS.find(c=>c[0]==p.c)[1]}</span><h3>${p.n}</h3><span class="tag">${p.d}</span>
+  ${p.tint?`<label class="cname">Rəng kodu (tonlama üçün)<input class="tin" data-tint value="${esc(tints[p.id]||"")}" placeholder="məs. 1050-Y20R"></label>`:""}
+  ${p.cols.length>1?`<div class="sw">${p.cols.map(i=>`<button data-col="${i}" title="${COLORS[i][0]}" aria-label="${COLORS[i][0]}" aria-pressed="${i==st.col}" style="background:${COLORS[i][1]}"></button>`).join("")}</div><span class="cname">Rəng: ${col[0]}</span>`:col?`<span class="cname">Rəng: ${col[0]}</span>`:""}
+  <div class="sz">${p.sz.map((z,i)=>`<button data-sz="${i}" aria-pressed="${i==st.sz}">${z[0]}</button>`).join("")}</div>
+  <div class="buy"><span class="price">${fmt(p.sz[st.sz][1])}</span><button class="btn" data-add>Səbətə</button></div></div></article>`}).join(""):`<div class="empty">Heç nə tapılmadı. Axtarışı dəyişin.</div>`;
+}
+$("#grid").addEventListener("click",e=>{const card=e.target.closest(".card");if(!card)return;const id=+card.dataset.id,st=sel[id],p=P.find(x=>x.id==id);
+ const c=e.target.closest("[data-col]"),z=e.target.closest("[data-sz]");
+ if(c){st.col=+c.dataset.col;render()}else if(z){st.sz=+z.dataset.sz;render()}
+ else if(e.target.closest("[data-add]")){const t=p.tint?(tints[id]||"").trim():"";if(p.tint&&!t){const i=card.querySelector("[data-tint]");i.focus();i.placeholder="Əvvəl rəng kodunu yazın";return}
+  const key=id+"-"+st.col+"-"+st.sz+"-"+t,f=cart.find(x=>x.key==key);
+  f?f.q++:cart.push({key,id,col:st.col,sz:st.sz,q:1,t});save();upd();const b=e.target.closest("[data-add]");b.textContent="Əlavə olundu ✓";setTimeout(()=>b.textContent="Səbətə",1200)}});
+
+const DEL=Object.assign({},C.DELIVERY);if(C.ADDRESS)DEL[PICK]=0;
+let step="cart";
+const sub=()=>cart.reduce((s,x)=>{const p=P.find(y=>y.id==x.id);return s+(p?p.sz[x.sz][1]*x.q:0)},0);
+const ship=city=>{const s=sub();return city==PICK||s>=C.FREE_FROM?0:DEL[city]};
+function upd(){
+ cart=cart.filter(x=>P.some(p=>p.id==x.id));
+ $("#cnt").textContent=cart.reduce((s,x)=>s+x.q,0);
+ if(step=="done")return;
+ const dl=$("#dl"),df=$("#df");
+ if(!cart.length){dl.innerHTML=`<div class="empty" style="margin-top:20px">Səbət boşdur.<br>Kataloqdan məhsul seçin.</div>`;df.innerHTML="";step="cart";$("#dtitle").textContent="Səbət";return}
+ if(step=="cart"){
+  $("#dtitle").textContent="Səbət";
+  dl.innerHTML=cart.map(x=>{const p=P.find(y=>y.id==x.id),c=COLORS[x.col];return `<div class="li" data-k="${x.key}"><span class="dot" style="background:${c?c[1]:"var(--soft)"}"></span><div><b>${p.n}</b><small>${c?c[0]+" · ":""}${x.t?"Kod "+esc(x.t)+" · ":""}${p.sz[x.sz][0]}</small><small>${fmt(p.sz[x.sz][1]*x.q)}</small></div><div class="qty"><button data-d="-1" aria-label="Azalt">−</button><span>${x.q}</span><button data-d="1" aria-label="Artır">+</button></div></div>`}).join("");
+  const s=sub();
+  df.innerHTML=`<div class="tr"><span>Məhsullar</span><b>${fmt(s)}</b></div><div class="tr tag"><span>${s>=C.FREE_FROM?"Çatdırılma pulsuzdur":"Pulsuz çatdırılmaya "+fmt(C.FREE_FROM-s)+" qalıb"}</span></div><button class="btn" id="toCk">Sifarişi rəsmiləşdir</button>`;
+ }else if(step=="ck"){
+  $("#dtitle").textContent="Sifariş";
+  dl.innerHTML=`<form class="ck" id="ck" novalidate>
+   <input id="fn" placeholder="Ad, soyad" autocomplete="name"><input id="fp" type="tel" placeholder="Telefon: +994 50 123 45 67" autocomplete="tel">
+   <select id="fc">${Object.keys(DEL).map(k=>`<option>${k}</option>`).join("")}</select>
+   <textarea id="fa" rows="2" placeholder="Ünvan (küçə, bina, mənzil)"></textarea>
+   <div class="pay"><label><input type="radio" name="pay" value="Nağd" checked style="min-height:auto;width:auto"> Nağd</label><label><input type="radio" name="pay" value="Kart" style="min-height:auto;width:auto"> Kartla (kuryerə)</label></div>
+   <textarea id="fm" rows="2" placeholder="Qeyd (istəyə görə)"></textarea><input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><div class="err" id="ferr"></div></form>`;
+  const tot=()=>{const c=$("#fc").value,sh=ship(c);df.innerHTML=`<div class="tr"><span>Məhsullar</span><span>${fmt(sub())}</span></div><div class="tr"><span>Çatdırılma</span><span>${sh?fmt(sh):"Pulsuz"}</span></div><div class="tr tot"><span>Cəmi</span><span>${fmt(sub()+sh)}</span></div><button class="btn" id="place">Sifarişi təsdiqlə</button><button class="ghost" id="back">Səbətə qayıt</button>`};
+  $("#fc").addEventListener("change",()=>{$("#fa").disabled=$("#fc").value==PICK;tot()});tot();
+ }
+}
+$("#dl").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;const k=b.closest(".li").dataset.k,x=cart.find(y=>y.key==k);x.q+=+b.dataset.d;if(x.q<1)cart=cart.filter(y=>y!==x);save();upd()});
+$("#df").addEventListener("click",async e=>{
+ if(e.target.id=="toCk"){step="ck";upd()}
+ if(e.target.id=="back"){step="cart";upd()}
+ if(e.target.id=="place"){
+  const n=$("#fn").value.trim(),ph=$("#fp").value.replace(/\D/g,""),c=$("#fc").value,a=$("#fa").value.trim();
+  const err=!n?"Adınızı yazın.":ph.length<9?"Düzgün telefon nömrəsi yazın.":(c!=PICK&&!a)?"Çatdırılma ünvanını yazın.":"";
+  if(err){$("#ferr").textContent=err;return}
+  const total=sub()+ship(c),no="BX-"+String(Date.now()).slice(-6),pay=(document.querySelector("[name=pay]:checked")||{}).value||"Nağd",note=$("#fm").value.trim();
+  const items=cart.map(x=>{const p=P.find(y=>y.id==x.id),col=COLORS[x.col];return {ad:p.n,hecm:p.sz[x.sz][0],reng:col?col[0]:"",kod:x.t||"",say:x.q,qiymet:p.sz[x.sz][1],cem:+(p.sz[x.sz][1]*x.q).toFixed(2)}});
+  const order={no,tarix:new Date().toLocaleString("az-AZ"),ad:n,telefon:$("#fp").value.trim(),sheher:c,unvan:a,odenis:pay,qeyd:note,mehsullar:items,catdirilma:ship(c),cem:+total.toFixed(2)};
+  const msg=`Salam! Sifariş ${no}\n`+items.map(i=>`• ${i.ad} ${i.hecm}${i.reng?" ("+i.reng+")":""}${i.kod?" kod "+i.kod:""} × ${i.say} = ${fmt(i.cem)}`).join("\n")+`\nÇatdırılma: ${order.catdirilma?fmt(order.catdirilma):"pulsuz"}\nCəmi: ${fmt(order.cem)}\nAd: ${n}\nTelefon: ${order.telefon}\n${c}${a?", "+a:""}\nÖdəniş: ${pay}${note?"\nQeyd: "+note:""}`;
+  if($("#hp")&&$("#hp").value)return;
+  const btn=e.target;btn.disabled=true;btn.textContent="Göndərilir…";
+  let sent=false;
+  try{const r=await fetch(C.ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(order)});const j=await r.json();sent=!!(j&&j.ok)}catch(err){}
+  const wa=C.WHATSAPP?`https://wa.me/${C.WHATSAPP.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`:"";
+  if(!sent&&!wa){$("#ferr").textContent="Sifariş göndərilmədi. Bir az sonra yenidən cəhd edin və ya bizə zəng edin"+(C.PHONE_TEXT?": "+C.PHONE_TEXT:".");btn.disabled=false;btn.textContent="Sifarişi təsdiqlə";return}
+  step="done";cart=[];save();$("#cnt").textContent=0;$("#dtitle").textContent="Təşəkkürlər";
+  $("#dl").innerHTML=`<div class="done"><svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33" fill="#2ec4a6"/><path d="M20 36l10 10 20-22" stroke="#fff" stroke-width="6" fill="none"/></svg><h3>${sent?"Sifariş qəbul edildi":"Son addım"}</h3><p>Nömrə: <b>${no}</b><br>Cəmi: <b>${fmt(total)}</b></p><p class="tag">${sent?esc(n)+", operatorumuz təsdiq üçün "+esc(order.telefon)+" nömrəsinə zəng edəcək."+(wa?" Sürətli təsdiq üçün sifarişi WhatsApp-a da göndərə bilərsiniz.":""):"Sifarişin bizə çatması üçün aşağıdakı düymə ilə onu WhatsApp-da göndərin."}</p>${wa?`<a class="wabtn" href="${wa}" target="_blank" rel="noopener">Sifarişi WhatsApp-da göndər</a>`:""}</div>`;
+  $("#df").innerHTML=`<button class="btn" id="again">Alış-verişə davam et</button>`;
+ }
+ if(e.target.id=="again"){step="cart";close();upd()}
+});
+const open=()=>{$("#drawer").classList.add("on");$("#ov").classList.add("on");if(step=="done")step="cart";upd()};
+const close=()=>{$("#drawer").classList.remove("on");$("#ov").classList.remove("on")};
+$("#openCart").addEventListener("click",open);$("#closeCart").addEventListener("click",close);$("#ov").addEventListener("click",close);
+document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
+
+function calc(){
+ const l=+$("#cl").value||0,w=+$("#cw").value||0,h=+$("#ch").value||0,o=+$("#co").value||0,k=+$("#cc").value;
+ const area=Math.max(0,2*(l+w)*h-o*1.8),lit=area*k/12;
+ $("#cres").textContent=(Math.ceil(lit*10)/10)+" L";
+ $("#cdet").textContent=`Boyanacaq sahə ≈ ${area.toFixed(1)} m², ${k} qat, Ultra boyasının 12 m²/L sərfiyyatı ilə.`;
+ const n15=Math.floor(lit/15),r=lit-n15*15,parts=[];if(n15)parts.push(n15+" × 15 L");if(r>7.5)parts.push("1 × 15 L");else if(r>0)parts.push(Math.ceil(r/2.5)+" × 2.5 L");
+ $("#crec").textContent=lit>0?`Tövsiyə: Ultra — ${parts.join(" + ")} qab.`:"";
+}
+document.querySelectorAll("#kalkulyator input,#kalkulyator select").forEach(i=>i.addEventListener("input",calc));
+render();upd();calc();
+$("#yr").textContent=new Date().getFullYear();
+$("#contact").innerHTML=[C.PHONE_TEXT&&`Telefon: <a href="tel:${C.PHONE_TEXT.replace(/[^\d+]/g,"")}">${esc(C.PHONE_TEXT)}</a>`,C.EMAIL&&`E-poçt: <a href="mailto:${esc(C.EMAIL)}">${esc(C.EMAIL)}</a>`,C.ADDRESS&&`Ünvan: ${esc(C.ADDRESS)}`].filter(Boolean).join(" · ");
+if(C.WHATSAPP)$("#wa").href="https://wa.me/"+C.WHATSAPP.replace(/\D/g,"");else $("#wa").remove();
+}
+</script>
+</body>
+</html>
