@@ -6,7 +6,7 @@ Polistar boyalarının onlayn satışı: kataloq (39 məhsul), rəng və həcm s
 | Hissə | Harada | Nə edir |
 |---|---|---|
 | `site/` | Cloudflare Worker **icy-heart-cf4e** (statik fayllar) | Saytın özü |
-| `order-worker/worker.js` | Cloudflare Worker **boyana-order** | Sifarişi qəbul edib Telegram-a göndərir |
+| `order-worker/worker.js` | Cloudflare Worker **boyana-order** + D1 bazası `DB` | Sifarişlər (Telegram), profil, ünvanlar, sifariş tarixçəsi, usta statusu |
 | `hostinq-php/` | — | Adi PHP hostinq üçün alternativ (hazırda istifadə olunmur) |
 
 ## Dəyişiklik etmək
@@ -18,3 +18,11 @@ Dəyişiklikdən sonra Cloudflare → icy-heart-cf4e → **New deployment** → 
 
 ## Gizli məlumatlar
 Telegram tokeni repoda **yoxdur**. O, Cloudflare → boyana-order → Settings → Variables and Secrets bölməsində saxlanılır (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`).
+
+## Profil sistemi
+- Giriş: telefon + parol (parollar PBKDF2 ilə şifrələnir, 5 səhv cəhddən sonra 10 dəqiqəlik blok).
+- Profil: ad, e-poçt, doğum ili (yaş), cins; saxlanmış ünvanlar; sifariş tarixçəsi və təkrar sifariş.
+- Usta statusu: müştəri müraciət edir → Telegram-a **Təsdiqlə / Rədd et** düymələri gəlir. Endirim faizi `USTA_ENDIRIM` dəyişəni ilə (standart 5%).
+- Sifariş statusu: hər sifariş mesajında **Təsdiqlə / Yoldadır / Çatdırıldı / Ləğv et** düymələri var; müştəri statusu profilində görür.
+- Qeydiyyatsız (qonaq) sifariş də işləyir.
+- Cədvəllər ilk sorğuda avtomatik yaradılır.

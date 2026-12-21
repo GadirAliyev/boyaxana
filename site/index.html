@@ -45,11 +45,13 @@ header{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff}
 .hd nav{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}.hd nav a{color:#dfe4ff;text-decoration:none;font-weight:500}
 .cartb{background:var(--yel);color:#0d1233;font-weight:800;padding:0 16px;display:flex;align-items:center;gap:8px}
 .cartb b{background:#0d1233;color:var(--yel);border-radius:99px;padding:0 8px;font-size:14px}
-@media(max-width:700px){.hd nav{display:none}.cartb{margin-left:auto}}
+.profb{background:transparent;color:#fff;border:2px solid #ffffff55;padding:0 14px;display:flex;align-items:center;gap:8px;font-weight:600;max-width:200px}.profb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.hd nav{display:none}.profb{margin-left:auto}.profb span{display:none}}
 </style>
 <header><div class="hd">
   <a class="logo" href="#top"><i></i>Boyaxana</a>
   <nav><a href="#katalog">Kataloq</a><a href="#kalkulyator">Kalkulyator</a><a href="#catdirilma">Çatdırılma</a><a href="#sertler">Şərtlər</a></nav>
+  <button class="profb" id="openProf" aria-label="Profil"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg><span id="profName">Daxil ol</span></button>
   <button class="cartb" id="openCart" aria-label="Səbəti aç">Səbət <b id="cnt">0</b></button>
 </div></header>
 
@@ -177,7 +179,30 @@ footer{background:var(--deep);color:#c9d1ff;font-size:14px}footer a{color:#fff}
 .err{color:#e5383b;font-size:14px;min-height:1em}
 .done{text-align:center;padding:30px 10px}.done h3{font-size:26px;margin:10px 0}
 </style>
+<style>
+.tabs{display:flex;gap:6px;padding:10px 20px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{background:transparent;border-radius:10px 10px 0 0;padding:0 14px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;flex:none}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
+.pf{display:grid;gap:10px}.pf label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+.pf input,.pf select,.pf textarea{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);width:100%;color:var(--ink);font-weight:400}
+.pf .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lnk{background:none;color:var(--blue);font-weight:700;padding:0;min-height:auto;text-decoration:underline}
+.box{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:8px}
+.badge{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.b-Yeni{background:#e6ecff;color:#1f3bd6}.b-Təsdiqləndi{background:#fff3c4;color:#7a5b00}.b-Yoldadır{background:#ffe2d6;color:#a13b12}.b-Çatdırıldı{background:#d6f5ec;color:#0b6b52}.b-Ləğv{background:#fde2e2;color:#a11}
+.ord{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px;margin-bottom:10px}
+.ord .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.ord ul{margin:0;padding-left:18px;color:var(--mut);font-size:14px}
+.adr{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.ok{color:#0b6b52;font-size:14px;min-height:1em}
+.ckb{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}.ckb input{min-height:auto!important;width:auto!important}
+</style>
 <div class="ov" id="ov"></div>
+<aside class="drawer" id="pdr" aria-label="Profil">
+  <div class="dh"><h3 id="ptitle">Profil</h3><button class="ghost" id="closeProf" aria-label="Bağla">✕</button></div>
+  <div class="tabs" id="ptabs" hidden></div>
+  <div class="dl" id="pbody"></div>
+</aside>
 <aside class="drawer" id="drawer" aria-label="Səbət">
   <div class="dh"><h3 id="dtitle">Səbət</h3><button class="ghost" id="closeCart" aria-label="Bağla">✕</button></div>
   <div class="dl" id="dl"></div>
@@ -267,9 +292,23 @@ $("#grid").addEventListener("click",e=>{const card=e.target.closest(".card");if(
   f?f.q++:cart.push({key,id,col:st.col,sz:st.sz,q:1,t});save();upd();const b=e.target.closest("[data-add]");b.textContent="Əlavə olundu ✓";setTimeout(()=>b.textContent="Səbətə",1200)}});
 
 const DEL=Object.assign({},C.DELIVERY);if(C.ADDRESS)DEL[PICK]=0;
+const API=(C.API_URL||C.ORDER_URL||"").replace(/\/+$/,"");
+let tok="",me=null,addrs=[];
+try{tok=localStorage.getItem("bx-tok")||""}catch(e){}
+async function api(path,method="GET",body){
+ const r=await fetch(API+path,{method,headers:{"Content-Type":"application/json",...(tok?{Authorization:"Bearer "+tok}:{})},body:body?JSON.stringify(body):undefined});
+ let j={};try{j=await r.json()}catch(e){}
+ if(r.status==401&&tok&&path!="/auth/login"){setTok("");me=null;showMe()}
+ if(!r.ok||j.ok===false)throw new Error(j.error||"Bağlantı xətası. Bir az sonra yenidən yoxlayın.");
+ return j;
+}
+const setTok=v=>{tok=v;try{v?localStorage.setItem("bx-tok",v):localStorage.removeItem("bx-tok")}catch(e){}};
+const showMe=()=>{$("#profName").textContent=me?(me.ad||"Profil").split(" ")[0]:"Daxil ol"};
+async function loadMe(){if(!tok)return;try{me=(await api("/me")).user;addrs=(await api("/addresses")).addresses}catch(e){}showMe();if(step=="ck")upd()}
 let step="cart";
 const sub=()=>cart.reduce((s,x)=>{const p=P.find(y=>y.id==x.id);return s+(p?p.sz[x.sz][1]*x.q:0)},0);
 const ship=city=>{const s=sub();return city==PICK||s>=C.FREE_FROM?0:DEL[city]};
+const disc=()=>me&&me.usta?Math.round(sub()*me.endirim)/100:0;
 function upd(){
  cart=cart.filter(x=>P.some(p=>p.id==x.id));
  $("#cnt").textContent=cart.reduce((s,x)=>s+x.q,0);
@@ -285,15 +324,21 @@ function upd(){
   $("#dtitle").textContent="Sifariş";
   dl.innerHTML=`<form class="ck" id="ck" novalidate>
    <input id="fn" placeholder="Ad, soyad" autocomplete="name"><input id="fp" type="tel" placeholder="Telefon: +994 50 123 45 67" autocomplete="tel">
+   ${me&&addrs.length?`<select id="fsa" aria-label="Saxlanmış ünvan"><option value="">Yeni ünvan</option>${addrs.map(a=>`<option value="${a.id}">${esc(a.ad)}: ${esc(a.unvan)}</option>`).join("")}</select>`:""}
    <select id="fc">${Object.keys(DEL).map(k=>`<option>${k}</option>`).join("")}</select>
    <textarea id="fa" rows="2" placeholder="Ünvan (küçə, bina, mənzil)"></textarea>
+   ${me?`<label class="ckb" id="fsvw"><input type="checkbox" id="fsv"> Bu ünvanı profilimdə saxla</label>`:`<div class="tag" style="font-size:14px">Profiliniz var? <button type="button" class="lnk" id="ckLogin">Daxil olun</button>: məlumatlar avtomatik dolacaq.</div>`}
    <div class="pay"><label><input type="radio" name="pay" value="Nağd" checked style="min-height:auto;width:auto"> Nağd</label><label><input type="radio" name="pay" value="Kart" style="min-height:auto;width:auto"> Kartla (kuryerə)</label></div>
    <textarea id="fm" rows="2" placeholder="Qeyd (istəyə görə)"></textarea><input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><div class="err" id="ferr"></div></form>`;
-  const tot=()=>{const c=$("#fc").value,sh=ship(c);df.innerHTML=`<div class="tr"><span>Məhsullar</span><span>${fmt(sub())}</span></div><div class="tr"><span>Çatdırılma</span><span>${sh?fmt(sh):"Pulsuz"}</span></div><div class="tr tot"><span>Cəmi</span><span>${fmt(sub()+sh)}</span></div><button class="btn" id="place">Sifarişi təsdiqlə</button><button class="ghost" id="back">Səbətə qayıt</button>`};
-  $("#fc").addEventListener("change",()=>{$("#fa").disabled=$("#fc").value==PICK;tot()});tot();
+  const tot=()=>{const c=$("#fc").value,sh=ship(c),d=disc();df.innerHTML=`<div class="tr"><span>Məhsullar</span><span>${fmt(sub())}</span></div>${d?`<div class="tr" style="color:#0b6b52"><span>Usta endirimi ${me.endirim}%</span><span>−${fmt(d)}</span></div>`:""}<div class="tr"><span>Çatdırılma</span><span>${sh?fmt(sh):"Pulsuz"}</span></div><div class="tr tot"><span>Cəmi</span><span>${fmt(sub()-d+sh)}</span></div><button class="btn" id="place">Sifarişi təsdiqlə</button><button class="ghost" id="back">Səbətə qayıt</button>`};
+  $("#fc").addEventListener("change",()=>{$("#fa").disabled=$("#fc").value==PICK;tot()});
+  if(me){$("#fn").value=me.ad||"";$("#fp").value=me.telefon||""}
+  const fsa=$("#fsa");if(fsa)fsa.addEventListener("change",()=>{const a=addrs.find(x=>x.id==fsa.value);if(a){if(DEL[a.sheher]!==undefined)$("#fc").value=a.sheher;$("#fa").value=a.unvan}else $("#fa").value="";$("#fsvw").hidden=!!a;tot()});
+  const cl=$("#ckLogin");if(cl)cl.addEventListener("click",()=>{close();openProf()});
+  tot();
  }
 }
-$("#dl").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;const k=b.closest(".li").dataset.k,x=cart.find(y=>y.key==k);x.q+=+b.dataset.d;if(x.q<1)cart=cart.filter(y=>y!==x);save();upd()});
+$("#dl").addEventListener("click",e=>{if(e.target.id=="toOrders"){close();openProf("orders");return}if(e.target.id=="toReg"){close();openProf("reg");return}const b=e.target.closest("[data-d]");if(!b)return;const k=b.closest(".li").dataset.k,x=cart.find(y=>y.key==k);x.q+=+b.dataset.d;if(x.q<1)cart=cart.filter(y=>y!==x);save();upd()});
 $("#df").addEventListener("click",async e=>{
  if(e.target.id=="toCk"){step="ck";upd()}
  if(e.target.id=="back"){step="cart";upd()}
@@ -301,18 +346,19 @@ $("#df").addEventListener("click",async e=>{
   const n=$("#fn").value.trim(),ph=$("#fp").value.replace(/\D/g,""),c=$("#fc").value,a=$("#fa").value.trim();
   const err=!n?"Adınızı yazın.":ph.length<9?"Düzgün telefon nömrəsi yazın.":(c!=PICK&&!a)?"Çatdırılma ünvanını yazın.":"";
   if(err){$("#ferr").textContent=err;return}
-  const total=sub()+ship(c),no="BX-"+String(Date.now()).slice(-6),pay=(document.querySelector("[name=pay]:checked")||{}).value||"Nağd",note=$("#fm").value.trim();
-  const items=cart.map(x=>{const p=P.find(y=>y.id==x.id),col=COLORS[x.col];return {ad:p.n,hecm:p.sz[x.sz][0],reng:col?col[0]:"",kod:x.t||"",say:x.q,qiymet:p.sz[x.sz][1],cem:+(p.sz[x.sz][1]*x.q).toFixed(2)}});
-  const order={no,tarix:new Date().toLocaleString("az-AZ"),ad:n,telefon:$("#fp").value.trim(),sheher:c,unvan:a,odenis:pay,qeyd:note,mehsullar:items,catdirilma:ship(c),cem:+total.toFixed(2)};
-  const msg=`Salam! Sifariş ${no}\n`+items.map(i=>`• ${i.ad} ${i.hecm}${i.reng?" ("+i.reng+")":""}${i.kod?" kod "+i.kod:""} × ${i.say} = ${fmt(i.cem)}`).join("\n")+`\nÇatdırılma: ${order.catdirilma?fmt(order.catdirilma):"pulsuz"}\nCəmi: ${fmt(order.cem)}\nAd: ${n}\nTelefon: ${order.telefon}\n${c}${a?", "+a:""}\nÖdəniş: ${pay}${note?"\nQeyd: "+note:""}`;
+  const total=sub()-disc()+ship(c),no="BX-"+String(Date.now()).slice(-6),pay=(document.querySelector("[name=pay]:checked")||{}).value||"Nağd",note=$("#fm").value.trim();
+  const items=cart.map(x=>{const p=P.find(y=>y.id==x.id),col=COLORS[x.col];return {id:p.id,szi:x.sz,coli:x.col,ad:p.n,hecm:p.sz[x.sz][0],reng:col?col[0]:"",kod:x.t||"",say:x.q,qiymet:p.sz[x.sz][1],cem:+(p.sz[x.sz][1]*x.q).toFixed(2)}});
+  const order={no,tarix:new Date().toLocaleString("az-AZ"),ad:n,telefon:$("#fp").value.trim(),sheher:c,unvan:a,odenis:pay,qeyd:note,mehsullar:items,catdirilma:ship(c),cem:+total.toFixed(2),yadda_saxla:!!($("#fsv")&&$("#fsv").checked&&!($("#fsa")&&$("#fsa").value))};
+  const msg=`Salam! Sifariş ${no}\n`+items.map(i=>`• ${i.ad} ${i.hecm}${i.reng?" ("+i.reng+")":""}${i.kod?" kod "+i.kod:""} × ${i.say} = ${fmt(i.cem)}`).join("\n")+(disc()?`\nUsta endirimi: −${fmt(disc())}`:"")+`\nÇatdırılma: ${order.catdirilma?fmt(order.catdirilma):"pulsuz"}\nCəmi: ${fmt(order.cem)}\nAd: ${n}\nTelefon: ${order.telefon}\n${c}${a?", "+a:""}\nÖdəniş: ${pay}${note?"\nQeyd: "+note:""}`;
   if($("#hp")&&$("#hp").value)return;
   const btn=e.target;btn.disabled=true;btn.textContent="Göndərilir…";
   let sent=false;
-  try{const r=await fetch(C.ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(order)});const j=await r.json();sent=!!(j&&j.ok)}catch(err){}
+  try{const r=await fetch(C.ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",...(tok?{Authorization:"Bearer "+tok}:{})},body:JSON.stringify(order)});const j=await r.json();sent=!!(j&&j.ok)}catch(err){}
+  if(sent&&me&&order.yadda_saxla)loadMe();
   const wa=C.WHATSAPP?`https://wa.me/${C.WHATSAPP.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`:"";
   if(!sent&&!wa){$("#ferr").textContent="Sifariş göndərilmədi. Bir az sonra yenidən cəhd edin və ya bizə zəng edin"+(C.PHONE_TEXT?": "+C.PHONE_TEXT:".");btn.disabled=false;btn.textContent="Sifarişi təsdiqlə";return}
   step="done";cart=[];save();$("#cnt").textContent=0;$("#dtitle").textContent="Təşəkkürlər";
-  $("#dl").innerHTML=`<div class="done"><svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33" fill="#2ec4a6"/><path d="M20 36l10 10 20-22" stroke="#fff" stroke-width="6" fill="none"/></svg><h3>${sent?"Sifariş qəbul edildi":"Son addım"}</h3><p>Nömrə: <b>${no}</b><br>Cəmi: <b>${fmt(total)}</b></p><p class="tag">${sent?esc(n)+", operatorumuz təsdiq üçün "+esc(order.telefon)+" nömrəsinə zəng edəcək."+(wa?" Sürətli təsdiq üçün sifarişi WhatsApp-a da göndərə bilərsiniz.":""):"Sifarişin bizə çatması üçün aşağıdakı düymə ilə onu WhatsApp-da göndərin."}</p>${wa?`<a class="wabtn" href="${wa}" target="_blank" rel="noopener">Sifarişi WhatsApp-da göndər</a>`:""}</div>`;
+  $("#dl").innerHTML=`<div class="done"><svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33" fill="#2ec4a6"/><path d="M20 36l10 10 20-22" stroke="#fff" stroke-width="6" fill="none"/></svg><h3>${sent?"Sifariş qəbul edildi":"Son addım"}</h3><p>Nömrə: <b>${no}</b><br>Cəmi: <b>${fmt(total)}</b></p><p class="tag">${sent?esc(n)+", operatorumuz təsdiq üçün "+esc(order.telefon)+" nömrəsinə zəng edəcək."+(wa?" Sürətli təsdiq üçün sifarişi WhatsApp-a da göndərə bilərsiniz.":""):"Sifarişin bizə çatması üçün aşağıdakı düymə ilə onu WhatsApp-da göndərin."}</p>${wa?`<a class="wabtn" href="${wa}" target="_blank" rel="noopener">Sifarişi WhatsApp-da göndər</a>`:""}${sent?(me?`<p class="tag">Sifarişin statusunu profilinizdə izləyə bilərsiniz.</p><button class="lnk" id="toOrders">Sifarişlərimə bax</button>`:`<p class="tag">Profil yaradın: növbəti sifarişdə məlumatlarınız avtomatik dolacaq, sifarişləri izləyə biləcəksiniz.</p><button class="lnk" id="toReg">Profil yarat</button>`):""}</div>`;
   $("#df").innerHTML=`<button class="btn" id="again">Alış-verişə davam et</button>`;
  }
  if(e.target.id=="again"){step="cart";close();upd()}
@@ -321,6 +367,101 @@ const open=()=>{$("#drawer").classList.add("on");$("#ov").classList.add("on");if
 const close=()=>{$("#drawer").classList.remove("on");$("#ov").classList.remove("on")};
 $("#openCart").addEventListener("click",open);$("#closeCart").addEventListener("click",close);$("#ov").addEventListener("click",close);
 document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
+
+// ---------- Profil ----------
+let pview="login",pmsg="";
+const ST_CLASS=s=>"b-"+String(s).split(" ")[0];
+const openProf=v=>{pview=v||(me?"info":"login");pmsg="";$("#pdr").classList.add("on");$("#ov").classList.add("on");renderProf();if(me)refreshProf()};
+const closeProf=()=>{$("#pdr").classList.remove("on");if(!$("#drawer").classList.contains("on"))$("#ov").classList.remove("on")};
+$("#openProf").addEventListener("click",()=>openProf());$("#closeProf").addEventListener("click",closeProf);$("#ov").addEventListener("click",closeProf);
+document.addEventListener("keydown",e=>{if(e.key=="Escape")closeProf()});
+let orders=null;
+async function refreshProf(){try{me=(await api("/me")).user;addrs=(await api("/addresses")).addresses;if(pview=="orders")orders=(await api("/orders")).orders;showMe();renderProf()}catch(e){}}
+function renderProf(){
+ const T=$("#ptabs"),B=$("#pbody"),yr=new Date().getFullYear();
+ if(!me||pview=="login"||pview=="reg"){
+  if(me)pview="info";
+ }
+ if(!me){
+  T.hidden=true;$("#ptitle").textContent=pview=="reg"?"Qeydiyyat":"Daxil ol";
+  B.innerHTML=pview=="reg"?`<form class="pf" id="regF" novalidate>
+   <label>Ad, soyad<input id="rn" autocomplete="name"></label>
+   <label>Telefon<input id="rp" type="tel" autocomplete="tel" placeholder="050 123 45 67"></label>
+   <label>Parol (ən azı 6 simvol)<input id="rw" type="password" autocomplete="new-password"></label>
+   <label>Parolu təkrarlayın<input id="rw2" type="password" autocomplete="new-password"></label>
+   <label class="ckb"><input type="checkbox" id="ru"> Mən boyaqçı ustayam: usta endirimi üçün müraciət edirəm</label>
+   <label id="ruiw" hidden>Təcrübəniz (qısa)<input id="rui" placeholder="məs. 8 il, mənzil təmiri"></label>
+   <div class="err" id="perr">${esc(pmsg)}</div>
+   <button class="btn">Profil yarat</button>
+   <div class="tag">Profiliniz var? <button type="button" class="lnk" data-v="login">Daxil olun</button></div></form>`
+  :`<form class="pf" id="logF" novalidate>
+   <label>Telefon<input id="lp" type="tel" autocomplete="tel" placeholder="050 123 45 67"></label>
+   <label>Parol<input id="lw" type="password" autocomplete="current-password"></label>
+   <div class="err" id="perr">${esc(pmsg)}</div>
+   <button class="btn">Daxil ol</button>
+   <div class="tag">Profiliniz yoxdur? <button type="button" class="lnk" data-v="reg">Qeydiyyatdan keçin</button></div>
+   <div class="tag" style="font-size:13px">Parolu unutmusunuzsa, bizə zəng edin${C.PHONE_TEXT?": "+esc(C.PHONE_TEXT):""}.</div></form>`;
+  const ru=$("#ru");if(ru)ru.addEventListener("change",()=>{$("#ruiw").hidden=!ru.checked});
+  return;
+ }
+ T.hidden=false;$("#ptitle").textContent=me.ad||"Profil";
+ const tabs=[["info","Məlumatlar"],["addr","Ünvanlar"],["orders","Sifarişlər"]];
+ T.innerHTML=tabs.map(([k,v])=>`<button role="tab" data-tab="${k}" aria-selected="${pview==k}">${v}</button>`).join("");
+ if(pview=="info"){
+  const years=[];for(let y=yr-14;y>=yr-90;y--)years.push(y);
+  B.innerHTML=`<form class="pf" id="infF" novalidate>
+   <label>Ad, soyad<input id="in" value="${esc(me.ad||"")}"></label>
+   <label>Telefon<input value="${esc(me.telefon)}" disabled></label>
+   <label>E-poçt<input id="ie" type="email" value="${esc(me.email||"")}" placeholder="istəyə görə"></label>
+   <div class="row2"><label>Doğum ili<select id="iy"><option value="">—</option>${years.map(y=>`<option ${me.dogum_ili==y?"selected":""}>${y}</option>`).join("")}</select></label>
+   <label>Cins<select id="ic"><option value="">—</option>${["Kişi","Qadın"].map(c=>`<option ${me.cins==c?"selected":""}>${c}</option>`).join("")}</select></label></div>
+   ${me.dogum_ili?`<div class="tag" style="font-size:14px">Yaş: ${yr-me.dogum_ili}</div>`:""}
+   <details><summary class="tag" style="cursor:pointer">Parolu dəyiş</summary><div class="pf" style="margin-top:8px">
+    <label>Köhnə parol<input id="io" type="password" autocomplete="current-password"></label>
+    <label>Yeni parol<input id="iw" type="password" autocomplete="new-password"></label></div></details>
+   <div class="err" id="perr"></div><div class="ok" id="pok"></div>
+   <button class="btn">Yadda saxla</button></form>
+   <div class="box" style="margin-top:16px"><b>Usta statusu</b>${me.usta?`<span>Aktivdir ✓ Bütün sifarişlərə <b>${me.endirim}% endirim</b> tətbiq olunur.</span>`:me.usta_istek?`<span>Müraciətiniz baxılır. Təsdiqlənəndə endirim avtomatik tətbiq olunacaq.</span>`:`<span class="tag">Boyaqçı ustasınızsa, müraciət edin: təsdiqdən sonra bütün sifarişlərə endirim alacaqsınız.</span>
+   <input id="ui" placeholder="Təcrübəniz (qısa), məs. 8 il" style="min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);color:var(--ink)"><button class="ghost" id="ustaB" type="button">Usta kimi müraciət et</button>`}</div>
+   <button class="ghost" id="logoutB" style="margin-top:16px;width:100%">Çıxış</button>`;
+ }else if(pview=="addr"){
+  B.innerHTML=`${addrs.length?addrs.map(a=>`<div class="adr"><div><b>${esc(a.ad)}</b><br><span class="tag">${esc(a.sheher)}, ${esc(a.unvan)}</span></div><button class="ghost" data-deladr="${a.id}" aria-label="Sil">Sil</button></div>`).join(""):`<div class="empty">Saxlanmış ünvan yoxdur.</div>`}
+   <form class="pf" id="adrF" novalidate style="margin-top:14px"><b>Yeni ünvan</b>
+   <div class="row2"><label>Ad<input id="an" placeholder="Ev, İş…"></label><label>Şəhər<select id="ac">${Object.keys(C.DELIVERY).map(k=>`<option>${k}</option>`).join("")}</select></label></div>
+   <label>Ünvan<textarea id="aa" rows="2" placeholder="Küçə, bina, mənzil"></textarea></label>
+   <div class="err" id="perr"></div><button class="btn">Ünvanı əlavə et</button></form>`;
+ }else{
+  if(!orders){B.innerHTML=`<div class="empty">Yüklənir…</div>`;api("/orders").then(j=>{orders=j.orders;renderProf()}).catch(e=>{B.innerHTML=`<div class="err">${esc(e.message)}</div>`});return}
+  B.innerHTML=orders.length?orders.map(o=>{const d=o.data||{},dt=new Date(o.tarix);return `<div class="ord"><div class="top"><b>${esc(o.no)}</b><span class="badge ${ST_CLASS(o.status)}">${esc(o.status)}</span></div>
+   <span class="tag" style="font-size:13px">${isNaN(dt)?"":dt.toLocaleDateString("az-AZ")+" "+dt.toLocaleTimeString("az-AZ",{hour:"2-digit",minute:"2-digit"})} · ${esc(d.sheher||"")}</span>
+   <ul>${(d.mehsullar||[]).map(i=>`<li>${esc(i.ad)} ${esc(i.hecm)}${i.reng?" ("+esc(i.reng)+")":""}${i.kod?" kod "+esc(i.kod):""} × ${i.say}</li>`).join("")}</ul>
+   <div class="top"><b>${fmt(+o.cem||0)}</b><button class="ghost" data-reorder="${esc(o.no)}">Təkrar sifariş</button></div></div>`}).join(""):`<div class="empty">Hələ sifarişiniz yoxdur.</div>`;
+ }
+}
+$("#ptabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;pview=b.dataset.tab;if(pview=="orders")orders=null;renderProf()});
+$("#pbody").addEventListener("click",async e=>{
+ const v=e.target.closest("[data-v]");if(v){pview=v.dataset.v;pmsg="";renderProf();return}
+ const da=e.target.closest("[data-deladr]");if(da){da.disabled=true;try{await api("/addresses/"+da.dataset.deladr,"DELETE");addrs=(await api("/addresses")).addresses;renderProf()}catch(err){da.disabled=false}return}
+ const ro=e.target.closest("[data-reorder]");if(ro){const o=(orders||[]).find(x=>x.no==ro.dataset.reorder);let n=0,miss=0;
+  for(const i of (o&&o.data.mehsullar)||[]){const p=P.find(x=>x.id==i.id);if(!p||!p.sz[i.szi]||(p.tint&&!i.kod)){miss++;continue}
+   const col=p.cols.includes(i.coli)?i.coli:(p.cols[0]??-1),key=p.id+"-"+col+"-"+i.szi+"-"+(i.kod||""),f=cart.find(x=>x.key==key);
+   f?f.q+=i.say:cart.push({key,id:p.id,col,sz:i.szi,q:i.say,t:i.kod||""});n++}
+  save();ro.textContent=n?(miss?`${n} məhsul əlavə olundu (${miss} artıq satılmır)`:"Səbətə əlavə olundu ✓"):"Bu məhsullar artıq satılmır";
+  if(n)setTimeout(()=>{closeProf();step="cart";open()},700);return}
+ if(e.target.id=="logoutB"){try{await api("/auth/logout","POST",{})}catch(err){}setTok("");me=null;addrs=[];orders=null;showMe();pview="login";renderProf();return}
+ if(e.target.id=="ustaB"){e.target.disabled=true;try{me=(await api("/usta","POST",{usta_info:$("#ui").value})).user;renderProf()}catch(err){e.target.disabled=false}}
+});
+$("#pbody").addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.target,btn=f.querySelector(".btn"),er=f.querySelector("#perr");er.textContent="";
+ const go=async fn=>{btn.disabled=true;try{await fn()}catch(err){er.textContent=err.message}btn.disabled=false};
+ if(f.id=="logF")await go(async()=>{const j=await api("/auth/login","POST",{telefon:$("#lp").value,parol:$("#lw").value});setTok(j.token);me=j.user;pview="info";await refreshProf();renderProf();if(step=="ck")upd()});
+ if(f.id=="regF")await go(async()=>{if($("#rw").value!=$("#rw2").value)throw new Error("Parollar eyni deyil.");
+  const j=await api("/auth/register","POST",{ad:$("#rn").value,telefon:$("#rp").value,parol:$("#rw").value,usta:$("#ru").checked,usta_info:$("#rui").value});setTok(j.token);me=j.user;addrs=[];pview="info";showMe();renderProf();if(step=="ck")upd()});
+ if(f.id=="infF")await go(async()=>{const b={ad:$("#in").value,email:$("#ie").value,dogum_ili:$("#iy").value,cins:$("#ic").value};if($("#iw").value){b.parol_yeni=$("#iw").value;b.parol_kohne=$("#io").value}
+  me=(await api("/me","PUT",b)).user;showMe();renderProf();$("#pok").textContent="Yadda saxlanıldı ✓"});
+ if(f.id=="adrF")await go(async()=>{await api("/addresses","POST",{ad:$("#an").value,sheher:$("#ac").value,unvan:$("#aa").value});addrs=(await api("/addresses")).addresses;renderProf()});
+});
+loadMe();
 
 function calc(){
  const l=+$("#cl").value||0,w=+$("#cw").value||0,h=+$("#ch").value||0,o=+$("#co").value||0,k=+$("#cc").value;
