@@ -7,6 +7,7 @@ Polistar boyalarının onlayn satışı: kataloq (39 məhsul), rəng və həcm s
 |---|---|---|
 | `site/` | Cloudflare Worker **icy-heart-cf4e** (statik fayllar) | Saytın özü |
 | `order-worker/worker.js` | Cloudflare Worker **boyana-order** + D1 bazası `DB` | Sifarişlər (Telegram), profil, ünvanlar, sifariş tarixçəsi, usta statusu |
+| `ai-meslehetci/` | Python | AI Boya Məsləhətçisi (Gemini API) — bax `ai-meslehetci/README.md` |
 | `hostinq-php/` | — | Adi PHP hostinq üçün alternativ (hazırda istifadə olunmur) |
 
 ## Dəyişiklik etmək

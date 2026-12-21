@@ -463,6 +463,22 @@ $("#pbody").addEventListener("submit",async e=>{
 });
 loadMe();
 
+// AI məsləhətçisinin linki: boyaxana.az/#add=ID.ÖLÇÜ.RƏNG.SAY[.KOD],...
+function addFromHash(){
+ const m=location.hash.match(/^#add=(.+)$/);if(!m)return;
+ let n=0;
+ for(const part of m[1].split(",").slice(0,20)){
+  const [id,szi,coli,say,kod]=part.split(".");const p=P.find(x=>x.id==+id),sz=+szi,q=Math.max(1,Math.min(999,+say||1));
+  const t=kod?decodeURIComponent(kod).slice(0,30):"";
+  if(!p||!p.sz[sz]||(p.tint&&!t))continue;
+  const col=p.cols.includes(+coli)?+coli:(p.cols[0]??-1),key=p.id+"-"+col+"-"+sz+"-"+t,f=cart.find(x=>x.key==key);
+  f?f.q+=q:cart.push({key,id:p.id,col,sz,q,t});n++;
+ }
+ try{history.replaceState(null,"",location.pathname+location.search)}catch(e){location.hash=""}
+ if(n){save();step="cart";open()}
+}
+addFromHash();window.addEventListener("hashchange",addFromHash);
+
 function calc(){
  const l=+$("#cl").value||0,w=+$("#cw").value||0,h=+$("#ch").value||0,o=+$("#co").value||0,k=+$("#cc").value;
  const area=Math.max(0,2*(l+w)*h-o*1.8),lit=area*k/12;
