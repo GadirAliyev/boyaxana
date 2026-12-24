@@ -68,13 +68,19 @@ class Web(unittest.TestCase):
         self.assertEqual(retry, response)
     def test_tint_code(self):
         quote = checked_call("boya_hesabla", dict(mehsul_adi="PoliPlus B baza",dosheme_sahesi=120))
+        # Kod yoxdursa: təkrar soruşmur, rəngin adı ilə səbətə düşür
         response = module.offer(quote["mehsul"],66,quote["qablar"],"120 m² bej",code="1015-Y10R")
-        self.assertFalse(response["cart"])
-        self.assertIn("Rəng kodu",response["answer"])
+        self.assertEqual(response["cart"],"add=14.0.0.1.BEJ-SECILECEK,14.1.0.9.BEJ-SECILECEK")
+        self.assertIn("operator",response["answer"])
+        self.assertNotIn("?",response["answer"])
         turns = ["120 m² bej",response["answer"]]
-        self.assertFalse(module.reply(turns+["bəli"])["cart"])
+        self.assertEqual(module.reply(turns+["bəli"])["cart"],response["cart"])
         self.assertEqual(module.reply(turns+["1015-Y10R"])["cart"],
                          "add=14.0.0.1.1015-Y10R,14.1.0.9.1015-Y10R")
+    def test_placeholder_code(self):
+        self.assertEqual(module.placeholder_code(["40 kv otaq, 2 tərəfi açıq mavi"]),"ACIQ-MAVI-SECILECEK")
+        self.assertEqual(module.placeholder_code(["salam"],"tünd yaşıl"),"TUND-YASIL-SECILECEK")
+        self.assertEqual(module.placeholder_code(["40 kv"]),"RENG-SECILECEK")
     def test_delivery_only_on_request(self):
         quote = checked_call("boya_hesabla", dict(mehsul_adi="PoliPlus",uzunluq=8,en=6))
         result = module.offer("PoliPlus",16.6,quote["qablar"],"Bakıya çatdırılma ilə?")

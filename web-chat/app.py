@@ -67,20 +67,38 @@ WEB_PROMPT = """Sən Boyaxana mağazasının daxili divar boyası üzrə məslə
 Azərbaycan dilində sadə mətnlə, ən çox iki qısa cümlə ilə cavab ver. Ulduz, başlıq,
 link və texniki izah yazma. Yalnız verilən suala cavab ver. Çatışmayan vacib
 məlumatı bir dəfə soruş. Əvvəl verilmiş məlumatı yenidən istəmə.
+Ən çox bir sual ver və yalnız sahə və ya otaq ölçüsü olmadan hesablamaq mümkün
+deyilsə soruş. Qalanını özün götür: rəng deyilməyibsə ağ, büdcə deyilməyibsə orta,
+qat sayı deyilməyibsə 2, hündürlük deyilməyibsə 2,7 m.
 Məhsul seçimi üçün mehsul_tovsiye_et çağır. Rəngi Azərbaycan əlifbasında,
-kiçik hərflə və durğu işarəsiz ötür. Rəng aydın deyilsə, soruş. Büdcə
-deyilməyibsə orta, qat sayı deyilməyibsə 2 götür. Tavan, nəm otaq və fasad
+kiçik hərflə və durğu işarəsiz ötür. Tavan, nəm otaq və fasad
 üçün hesab vermə. Mənzilin döşəmə sahəsini divar sahəsi ilə qarışdırma.
 Miqdar və qiymət üçün həmişə boya_hesabla çağır. Nəticəni sayt özü göstərir.
 Səbətə əlavə etməyi soruşma, təkrar təsdiq istəmə. Müştəri əlavə etmək istəyirsə
 əvvəlki təkliflə sebet_linki_hazirla çağır. Ağ boya üçün kod boş qalır.
-Tonlama kodunu yalnız müştərinin yazdığı kimi istifadə et. Səbətə yalnız müştəri
+Rəng kodunu soruşma və uydurma: müştəri kodu özü yazıbsa, onu olduğu kimi istifadə et;
+yazmayıbsa, dəqiq tonu operator zəng edəndə müştəri ilə birlikdə seçir. Səbətə yalnız müştəri
 düyməni basanda məhsul düşür. Səbətə əlavə etdiyini və ya sistemi yenilədiyini
 demə. Çatdırılmanı yalnız bu haqda soruşanda izah et. Bakı 5 ₼, Sumqayıt və
 Abşeron 8 ₼, 100 ₼ və yuxarı sifarişlərdə pulsuzdur."""
 
 CODE = re.compile(r"(?<![\w.-])(?:[A-Z] )?\d{4}-[A-Z][A-Z0-9]{0,5}(?![\w-])", re.I)
 ADD = re.compile(r"(?:(?:bəli|beli|hə|he|əlbəttə|elbette|ok|səbətə|sebete|əlavə et|elave et)[\s,.!?]*)+", re.I)
+
+
+ASCII = str.maketrans("əƏıİşŞçÇğĞöÖüÜ", "eEiIsScCgGoOuU")
+COLOR_WORDS = sorted((H.ACIQ_RENGLER | H.TUND_RENGLER) - {"açıq", "tünd", "pastel"}, key=len, reverse=True)
+COLOR = re.compile(r"(?:(açıq|aciq|tünd|tund)\s+)?(" + "|".join(map(re.escape, COLOR_WORDS)) + r")", re.I)
+
+
+def placeholder_code(turns, reng=""):
+    """Kodu olmayan müştəri üçün səbətdə ton qeydi: məs. ACIQ-MAVI-SECILECEK."""
+    for text in [reng] + list(reversed((turns or [])[::2])):
+        m = COLOR.search(str(text or "").lower())
+        if m:
+            words = " ".join(w for w in m.groups() if w)
+            return (words.translate(ASCII).upper().replace(" ", "-") + "-SECILECEK")[:30]
+    return "RENG-SECILECEK"
 
 
 def local_number(n):
@@ -97,7 +115,7 @@ def valid_code(code, message):
     return code
 
 
-def offer(product, litres, packs, message, code="", coats=None):
+def offer(product, litres, packs, message, code="", coats=None, turns=None, reng=""):
     tint = H.mehsul_tap(product)["tonlanir"]
     if tint:
         codes = CODE.findall(message)
@@ -123,11 +141,10 @@ def offer(product, litres, packs, message, code="", coats=None):
             lines.append("Bakıya çatdırılma 5 ₼.")
         else:
             lines.append("Çatdırılma Bakıda 5 ₼, Sumqayıt və Abşeronda 8 ₼.")
-    cart = ""
     if tint and not code:
-        lines.append("Rəng kodunu yaza bilərsiniz?")
-    else:
-        cart = H.sebete_elave_linki(product, packs, code).partition("#")[2]
+        code = placeholder_code(turns or [message], reng)
+        lines.append("Dəqiq tonu operator zəng edəndə birlikdə seçəcəksiniz.")
+    cart = H.sebete_elave_linki(product, packs, code).partition("#")[2]
     return {"answer": "\n".join(lines), "cart": cart}
 
 
@@ -166,7 +183,7 @@ def cart_followup(turns):
         elif match and " · " in title:
             code = valid_code(title.split(" · ")[-1], " ".join(turns[::2]))
         if not code:
-            return {"answer": "Tonlama üçün rəng kodunu yazın.", "cart": ""}
+            code = placeholder_code(turns)
     cart = H.sebete_elave_linki(product, packs, code).partition("#")[2]
     return {"answer": product + (" · " + code if code else " · Ağ"), "cart": cart}
 
@@ -186,6 +203,7 @@ def reply(turns):
     with genai.Client(api_key=key,http_options=types.HttpOptions(timeout=18000)) as client:
         chat=client.chats.create(model=M.MODEL,config=config,history=history)
         content=turns[-1]
+        color=""
         for _ in range(M.MAKS_ADDIM):
             result=chat.send_message(content)
             if not result.function_calls:
@@ -196,13 +214,15 @@ def reply(turns):
             content=[]
             for call in result.function_calls[:4]:
                 args = dict(call.args or {})
+                if call.name == "mehsul_tovsiye_et":
+                    color = str(args.get("reng", ""))
                 data = checked_call(call.name, args)
                 if call.name == "boya_hesabla" and data.get("qablar"):
                     return offer(data["mehsul"], data["lazim_olan_litr"], data["qablar"],
-                                 turns[-1], coats=data["qat_sayi"])
+                                 turns[-1], coats=data["qat_sayi"], turns=turns, reng=color)
                 if call.name == "sebet_linki_hazirla" and data.get("qablar"):
                     return offer(args["mehsul_adi"], args["lazim_olan_litr"], data["qablar"],
-                                 turns[-1], code=args.get("reng_kodu", ""))
+                                 turns[-1], code=args.get("reng_kodu", ""), turns=turns, reng=color)
                 opts=dict(name=call.name,response={'netice':data})
                 if getattr(call,"id",None):
                     opts["id"]=call.id
