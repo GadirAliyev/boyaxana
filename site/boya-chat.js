@@ -29,7 +29,7 @@ form{display:flex;gap:8px;padding:12px}input{padding:10px 12px;border:1px solid 
 form button{position:relative}
 form button:disabled{cursor:wait}
 .typing{display:flex;gap:5px;align-items:center;padding:14px 16px}
-.typing i{width:8px;height:8px;border-radius:50%;background:#8b95c4;display:block}
+.typing i{width:8px;height:8px;border-radius:50%;background:var(--navy);display:block}
 @media(prefers-reduced-motion:no-preference){
  .typing i{animation:dot 1.2s ease-in-out infinite}
  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
@@ -83,7 +83,13 @@ async function send(q){
  submit.disabled=true;
  submit.setAttribute('aria-label','Cavab gözlənilir');
  input.value='';bubble(q,true);
- const dots=bubble('');dots.className='typing';dots.setAttribute('aria-label','Məsləhətçi yazır');dots.innerHTML='<i></i><i></i><i></i>';
+ const dots=document.createElement('p');
+ dots.className='typing';
+ dots.setAttribute('role','status');
+ dots.setAttribute('aria-label','Məsləhətçi yazır');
+ dots.innerHTML='<i></i><i></i><i></i>';
+ log.append(dots);
+ log.scrollTop=log.scrollHeight;
  try{
   const seq=[...turns.slice(-8),q],out=await request('chat',{turns:seq});
   if(!out.answer)throw Error();
