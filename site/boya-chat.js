@@ -27,11 +27,13 @@ p.me{margin-left:auto;color:white;background:var(--navy);border-radius:16px 16px
 #choices button:hover{background:#e4eaff}
 form{display:flex;gap:8px;padding:12px}input{padding:10px 12px;border:1px solid #cdd3e6;border-radius:14px;min-width:0;flex:1;font-size:16px}
 form button{position:relative}
-form button:disabled{color:transparent;opacity:1;cursor:wait}
-form button:disabled::after{content:"•••";position:absolute;inset:0;display:grid;place-items:center;color:#101c46;letter-spacing:3px}
+form button:disabled{cursor:wait}
+.typing{display:flex;gap:5px;align-items:center;padding:14px 16px}
+.typing i{width:8px;height:8px;border-radius:50%;background:#8b95c4;display:block}
 @media(prefers-reduced-motion:no-preference){
- form button:disabled::after{animation:waiting 1.2s ease-in-out infinite}
- @keyframes waiting{50%{opacity:.45}}
+ .typing i{animation:dot 1.2s ease-in-out infinite}
+ .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+ @keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}
 }
 form button,.cart{background:var(--yellow);padding:10px 14px;border-radius:14px}
 .cart{margin:0 0 13px}footer{padding:10px 16px;color:#485472;font-size:12px}
@@ -81,6 +83,7 @@ async function send(q){
  submit.disabled=true;
  submit.setAttribute('aria-label','Cavab gözlənilir');
  input.value='';bubble(q,true);
+ const dots=bubble('');dots.className='typing';dots.setAttribute('aria-label','Məsləhətçi yazır');dots.innerHTML='<i></i><i></i><i></i>';
  try{
   const seq=[...turns.slice(-8),q],out=await request('chat',{turns:seq});
   if(!out.answer)throw Error();
@@ -94,6 +97,7 @@ async function send(q){
   bubble(e.message==='429'?'Bir dəqiqə sonra yenidən cəhd edin.':'Cavab alınmadı. Yenidən cəhd edin.');
   if(!input.value) input.value=q;
  }finally{
+  dots.remove();
   busy=false;
   submit.disabled=false;
   submit.setAttribute('aria-label','Göndər');
