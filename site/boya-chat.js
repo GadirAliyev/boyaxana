@@ -1,0 +1,90 @@
+(()=>{
+"use strict";
+if(document.getElementById('bx-advisor'))return;
+const script=document.currentScript;
+const endpoint=script.dataset.api ?? window.CONFIG?.CHAT_API;
+const api=(endpoint||'').replace(/\/+$/,'');
+const demo=script.hasAttribute('data-demo') || endpoint === '';
+const host=document.createElement('div');
+host.id='bx-advisor';document.body.append(host);
+const root=host.attachShadow({mode:'open'});
+root.innerHTML=`<style>
+:host{all:initial;font:15px/1.47 system-ui,sans-serif;color:#101c46;--navy:#14248f;--yellow:#ffdb41}
+*{box-sizing:border-box}[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;font-weight:650}
+button:focus-visible,input:focus-visible{outline:3px solid #4ea0ff;outline-offset:2px}
+button:disabled{cursor:default;opacity:.6}
+#launch,section{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:36;box-shadow:0 10px 40px #06124d38}
+#launch{border-radius:32px;padding:14px 20px;background:var(--navy);color:white;display:flex;align-items:center;gap:10px;border:2px solid #fff}
+section{width:min(390px,calc(100vw - 32px));height:min(555px,calc(100vh - 36px));height:min(555px,calc(100dvh - 36px));background:white;border-radius:23px;overflow:hidden;display:flex;flex-direction:column;border:1px solid #dfe3f3}
+header{display:flex;align-items:center;background:var(--navy);padding:16px;color:white;gap:10px}
+header b{display:block;font-size:17px}header small{color:#d6e2ff}header button{color:white;background:none;font-size:24px;margin-left:auto;width:40px;height:40px}
+#log{padding:16px;overflow:auto;flex:1;background:#f3f5fc;overscroll-behavior:contain}
+p{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:12px 14px;border-radius:16px 16px 16px 4px;max-width:95%;width:fit-content}
+p.me{margin-left:auto;color:white;background:var(--navy);border-radius:16px 16px 4px 16px}
+#choices{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:13px}
+#choices button{background:white;color:var(--navy);border:1px solid #cad2f7;border-radius:20px;padding:9px 12px;font-size:14px}
+#choices button:hover{background:#e4eaff}
+form{display:flex;gap:8px;padding:12px}input{padding:10px 12px;border:1px solid #cdd3e6;border-radius:14px;min-width:0;flex:1;font-size:16px}
+form button,.cart{background:var(--yellow);padding:10px 14px;border-radius:14px}
+.cart{margin:0 0 13px}footer{padding:10px 16px;color:#485472;font-size:12px}
+</style>
+<button id="launch" aria-expanded="false" aria-controls="panel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14a4 4 0 0 1-4 4H9l-5 4V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4z" stroke="#ffdb41" stroke-width="2"/><path d="M8 9h8M8 13h5" stroke="white" stroke-width="2"/></svg>AI məsləhətçi</button>
+<section id="panel" role="region" aria-label="Boya məsləhətçisi" hidden>
+<header><div><b>AI məsləhətçi</b><small id="status">Boyaxana</small></div><button id="close" aria-label="Bağla">×</button></header>
+<div id="log" role="log" aria-live="polite"><p>Salam! Daxili divar üçün boya seçək. Otağın ölçülərini və istədiyiniz rəngi yazın, yaxud nümunə seçin.</p><div id="choices"></div></div>
+<form hidden><input aria-label="Mesaj" maxlength="700" placeholder="Məsələn, 80 m², ağ boya" required><button aria-label="Göndər">Göndər</button></form>
+<footer></footer></section>`;
+const $=s=>root.querySelector(s), log=$('#log'), launch=$('#launch'),panel=$('#panel'),form=$('form'),input=$('input'),choices=$('#choices');
+const examples=[
+ ['120 m² · Açıq bej','120 m² mənzilin daxili divarlarını iki qat açıq bej rəngə boyamaq istəyirəm. Büdcəm ortadır.','PoliPlus B baza\nTəxminən 300 m² divar üçün 66 L boya lazımdır.\n1 × 2,5 L + 9 × 10 kq\nMəhsullar 291,20 ₼.\n\nTonlama üçün rəng kodu lazımdır.'],
+ ['5 × 4 m · Tünd yaşıl','Otaq 5 × 4 m, hündürlük 2,8 m, 1 qapı, 1 pəncərə. Daxili divar, iki qat tünd yaşıl, orta büdcə.','PoliPlus C baza\n46,8 m² divar üçün 10,3 L boya lazımdır.\n2 × 2,5 L + 1 × 10 kq\nMəhsullar 50,90 ₼.\n\nTonlama üçün rəng kodu lazımdır.'],
+ ['5 × 4 m · Ağ','Otaq 5 × 4 m, hündürlük 2,8 m, 1 qapı, 1 pəncərə. Daxili divar, iki qat ağ boya, premium.','Ultra · Ağ\n46,8 m² divar üçün 8,6 L boya lazımdır.\n1 × 2,5 L + 1 × 10 kq\nMəhsullar 78,10 ₼.']
+];
+let ready=false,live=false,busy=false,turns=[];
+function show(on){panel.hidden=!on;launch.hidden=on;launch.setAttribute('aria-expanded',String(on));(on?$('#close'):launch).focus()}
+function bubble(text,me=false){const el=document.createElement('p');el.textContent=text;if(me)el.className='me';log.append(el);log.scrollTop=log.scrollHeight;return el}
+async function request(path,payload){
+ const res=await fetch(api+'/api/'+path,{method:payload?'POST':'GET',credentials:'omit',cache:'no-store',
+  headers:payload?{'Content-Type':'application/json'}:{},body:payload?JSON.stringify(payload):undefined,
+  signal:AbortSignal.timeout(payload?90000:65000)});
+ if(!res.ok)throw Error(String(res.status));return res.json();
+}
+async function init(){
+ if(ready)return;
+ ready=true;
+ $('#status').textContent='Bağlantı yoxlanılır…';
+ $('footer').textContent='İlk açılış bir dəqiqəyədək çəkə bilər.';
+ let fail=false;
+ if(!demo)try{live=(await request('status')).configured===true}catch{fail=true}
+ $('#status').textContent=live?'Gemini · Daxili divarlar':'Demo · Hazır nümunələr';
+ if(!live)log.querySelector('p').textContent='Salam! Boya hesablamasını görmək üçün üç nümunədən birini seçin.';
+ $('footer').textContent=live?'Mesajlar Gemini-yə göndərilir. Şəxsi məlumat yazmayın.':(fail?'Serverə qoşulmaq olmadı. Səhifəni yeniləyib təkrar sınayın.':'Sərbəst yazışma üçün Gemini bağlantısı lazımdır.');
+ form.hidden=!live;
+ for(const [title,q,a] of examples){
+  const btn=document.createElement('button');btn.textContent=title;
+  btn.onclick=()=>{if(busy)return;turns=[];if(live)send(q);else{bubble(q,true);bubble(a);log.append(choices);log.scrollTop=log.scrollHeight}};
+  choices.append(btn)
+ }
+}
+async function send(q){
+ if(!live||busy||!q)return;
+ busy=true;form.querySelector('button').disabled=true;input.value='';bubble(q,true);
+ const pending=bubble('Hesablayıram…');
+ try{
+  const seq=[...turns.slice(-8),q],out=await request('chat',{turns:seq});
+  if(!out.answer)throw Error();
+  pending.remove();bubble(out.answer);turns=[...seq,out.answer];
+  if(out.cart&&/^add=\d+\.\d+\.0\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?(?:,\d+\.\d+\.0\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?)*$/.test(out.cart)){
+   const btn=document.createElement('button');btn.className='cart';btn.textContent='Səbətə əlavə et';
+   btn.onclick=()=>{btn.disabled=true;btn.textContent='Səbətə göndərildi';show(false);location.hash=out.cart};
+   log.append(btn)
+  }
+ }catch(e){pending.textContent=e.message==='429'?'Bir dəqiqə sonra yenidən cəhd edin.':'Cavab alınmadı. Yenidən cəhd edin.';if(!input.value)input.value=q}
+ finally{busy=false;form.querySelector('button').disabled=false;log.scrollTop=log.scrollHeight}
+}
+launch.onclick=()=>{show(true);init()};$('#close').onclick=()=>show(false);
+root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)show(false)});
+form.onsubmit=e=>{e.preventDefault();send(input.value.trim())};
+if(location.hash==='#meslehetci')launch.click();
+})();

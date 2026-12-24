@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: boyaxana-chat
+    runtime: python
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r web-chat/requirements.txt
+    startCommand: uvicorn app:app --app-dir web-chat --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/status
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite

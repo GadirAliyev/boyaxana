@@ -1,5 +1,8 @@
 // Boyaxana — sayt ayarları. Bu faylı dəyişib saytı yenidən yükləyin.
 window.CONFIG = {
+  // Çat serverinin açıq HTTPS ünvanı. Boş olduqda hazır nümunələr göstərilir.
+  // Gemini açarını yalnız serverdə GEMINI_API_KEY kimi saxlayın.
+  CHAT_API: "",
   // WhatsApp nömrəsi (saytda düymə kimi görünür): ölkə kodu ilə, "+" və boşluqsuz. Nümunə: "994501234567"
   WHATSAPP: "",
   // Saytda göstəriləcək telefon
