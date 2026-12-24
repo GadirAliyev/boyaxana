@@ -85,9 +85,74 @@ class Web(unittest.TestCase):
         quote = checked_call("boya_hesabla", dict(mehsul_adi="PoliPlus",uzunluq=8,en=6))
         result = module.offer("PoliPlus",16.6,quote["qablar"],"Bakıya çatdırılma ilə?")
         self.assertIn("5 ₼", result["answer"])
-    def test_unsupported_area(self):
-        self.assertIn("xeta",checked_call("mehsul_tovsiye_et",{"yer":"tavan"}))
-        self.assertIn("xeta",checked_call("boya_hesabla",{"mehsul_adi":"PoliTavan","dosheme_sahesi":20}))
+    def test_surface_areas(self):
+        self.assertEqual(self.c.get("/api/status").json()["catalog_size"], 39)
+        self.assertEqual(checked_call("mehsul_tovsiye_et",{"yer":"xarici","reng":"tünd yaşıl"})["mehsul"], "PoliAkril C baza")
+        self.assertEqual(checked_call("mehsul_tovsiye_et",{"yer":"hamam"})["mehsul"], "PoliSutut")
+        for name, args, area, price in [
+            ("PoliTavan",dict(uzunluq=5,en=4),20,15.4),
+            ("PoliTavan",dict(dosheme_sahesi=20),20,15.4),
+            ("PoliAkril",dict(sahe_m2=80),80,86.6),
+            ("PoliPlus",dict(sahe_m2=80),80,107.8),
+            ("Premier Astar",dict(sahe_m2=40,qat_sayi=1),40,27),
+            ("Parlaq Boya",dict(sahe_m2=12,reng="qara"),12,44.2),
+            ("Parket Lak Parlaq",dict(sahe_m2=20),20,29.2)]:
+            with self.subTest(name=name):
+                result = checked_call("boya_hesabla",dict(mehsul_adi=name, **args))
+                self.assertEqual(result["sahe_m2"],area)
+                self.assertAlmostEqual(result["umumi_qiymet"],price)
+
+    def test_invalid(self):
+        for params in [dict(dosheme_sahesi=20),dict(sahe_m2=15,yer="daxili"),
+                       dict(sahe_m2=20,dosheme_sahesi=30),dict(sahe_m2=-1),dict(sahe_m2=True),
+                       dict(sahe_m2=float("nan")),dict(sahe_m2=20,qat_sayi=2.5)]:
+            self.assertIn("xeta", checked_call("boya_hesabla", dict(mehsul_adi="PoliAkril",**params)))
+        for params in [dict(mehsul_adi="Poli",hecm="10 kq"),dict(mehsul_adi="Binder",hecm="1 L"),
+                       dict(mehsul_adi="Yol Cizgi Boyası",hecm="15 L",reng="Mavi"),
+                       dict(mehsul_adi="Antipas Boya",hecm="15 L",say=0,reng="Qara")]:
+            self.assertIn("xeta", checked_call("qab_sec",params))
+        self.assertIn("xeta",checked_call("mehsul_tovsiye_et",dict(yer="bağ evi")))
+
+    def test_catalogue_and_cart(self):
+        import json
+        html=(module.ROOT/"site/index.html").read_text(encoding="utf8")
+        rows=json.JSONDecoder().raw_decode(html.split("const P=")[1])[0]
+        colors=json.JSONDecoder().raw_decode(html.split("const COLORS=")[1])[0]
+        self.assertEqual(len(rows),len(module.PRODUCTS))
+        for row in rows:
+            m=checked_call("mehsul_melumati",{"mehsul_adi":row["n"]})
+            self.assertEqual((m["id"],m["tonlanir"]),(row["id"],row["tint"]))
+            self.assertEqual(m["rengler"],[colors[i][0] for i in row["cols"]])
+            self.assertEqual(len(row["sz"]),len(m["qablar"]))
+            for col in row["cols"] or [0]:
+                color=colors[col][0] if row["cols"] else ""
+                for i,(size,price) in enumerate(row["sz"]):
+                    q=checked_call("qab_sec", dict(mehsul_adi=row["n"],hecm=size,reng=color,say=2))
+                    self.assertAlmostEqual(q["umumi_qiymet"],price*2)
+                    out=module.offer(row["n"],None,q["qablar"],"2 qab",reng=color)
+                    self.assertEqual(out["cart"],f'add={m["id"]}.{i}.{col}.2'+(".RENG-SECILECEK" if row["tint"] else ""))
+                    self.assertEqual(module.cart_followup(["2 qab",out["answer"],"əlavə et"])["cart"],out["cart"])
+
+    def test_new_calls(self):
+        def send(name, **args):
+            fake=Obj(Client=MagicMock(), types=Obj(GenerateContentConfig=Obj,
+                AutomaticFunctionCallingConfig=Obj, HttpOptions=Obj))
+            model=fake.Client.return_value.__enter__.return_value.chats.create.return_value
+            model.send_message.return_value=Obj(function_calls=[Obj(name=name,args=args)])
+            with patch.dict(sys.modules, {"google": Obj(genai=fake), "google.genai": fake}):
+                return module.reply(["Sınaq"])
+        out=send("boya_hesabla",mehsul_adi="Exterior akril macun",sahe_m2=35)
+        self.assertEqual(out["cart"],"")
+        self.assertIn("10 kq — 20,10 ₼",out["answer"])
+        out=send("qab_sec",mehsul_adi="Exterior akril macun",hecm="10 kq",say=2)
+        self.assertEqual(out["cart"],"add=26.1.0.2")
+        self.assertIn("40,20 ₼",out["answer"])
+        self.assertNotIn("Ağ",out["answer"])
+        out=send("boya_hesabla",mehsul_adi="PoliAkril C baza",sahe_m2=80,reng="tünd yaşıl")
+        self.assertIn("TUND-YASIL-SECILECEK",out["cart"])
+        self.assertIn("10 m²/L",out["answer"])
+        out=send("boya_hesabla",mehsul_adi="Parlaq Boya",sahe_m2=12,reng="qara")
+        self.assertEqual(out["cart"],"add=1.0.1.2,1.1.1.1")
     def test_price(self):
         for args, product, price in [(dict(dosheme_sahesi=120),"PoliPlus B baza",291.2),
                 (dict(uzunluq=5,en=4,hundurluk=2.8,qapi_pencere_sayi=2),"Ultra",78.1),

@@ -102,6 +102,9 @@ def en_ucuz_qablar(mehsul: dict, litr: float) -> list[dict]:
     qablar = [(q["hecm"], qab_litri(q["hecm"]), q["qiymet"]) for q in mehsul["qablar"]]
     en_yaxsi, en_yaxsi_qiymet = None, math.inf
 
+    # İri qablardan başla, son ölçü üçün yalnız qalan miqdarı örtən say lazımdır.
+    sira = sorted(range(len(qablar)), key=lambda i: qablar[i][1], reverse=True)
+
     def yoxla(i, qalan, secim, qiymet):
         nonlocal en_yaxsi, en_yaxsi_qiymet
         if qiymet >= en_yaxsi_qiymet:
@@ -111,15 +114,18 @@ def en_ucuz_qablar(mehsul: dict, litr: float) -> list[dict]:
             return
         if i == len(qablar):
             return
-        hecm, l, q = qablar[i]
-        for say in range(math.ceil(qalan / l), -1, -1):
-            secim.append((i, say))
-            yoxla(i + 1, qalan - say * l, secim, qiymet + say * q)
+        indeks = sira[i]
+        _, litr_qab, q = qablar[indeks]
+        maks = math.ceil(round(qalan / litr_qab, 10))
+        saylar = [maks] if i == len(qablar) - 1 else range(maks, -1, -1)
+        for say in saylar:
+            secim.append((indeks, say))
+            yoxla(i + 1, round(qalan - say * litr_qab, 10), secim, qiymet + say * q)
             secim.pop()
 
     yoxla(0, litr, [], 0)
     netice = []
-    for i, say in en_yaxsi or []:
+    for i, say in sorted(en_yaxsi or []):
         if say:
             hecm, l, q = qablar[i]
             netice.append({"hecm": hecm, "olcu_indeksi": i, "say": say, "qiymet": q, "cem": round(say * q, 2)})

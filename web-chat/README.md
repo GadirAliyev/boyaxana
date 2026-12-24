@@ -1,6 +1,6 @@
 # Boyaxana · AI məsləhətçi
 
-Çatı sağ aşağı küncdəki **AI məsləhətçi** düyməsi və ya `/#meslehetci` keçidi açır. Söhbət daxili divar boyaları üçündür. Hesablamaları `ai-meslehetci/` qovluğundakı Python funksiyaları aparır. Məhsul yalnız müştəri səbət düyməsini basanda əlavə edilir.
+Çatı sağ aşağı küncdəki **AI məsləhətçi** düyməsi və ya `/#meslehetci` keçidi açır. Çat kataloqdakı 39 məhsulun seçiminə, qiymətinə və qab sifarişinə kömək edir. Hesablamaları `ai-meslehetci/` qovluğundakı Python funksiyaları aparır. Məhsul yalnız müştəri səbət düyməsini basanda əlavə edilir.
 
 ## Sayta qoşulma
 
@@ -35,9 +35,21 @@ node web-chat/test-widget.cjs
 
 Testlərdə Gemini cavabları və brauzer elementləri təqlid olunur. Real sifariş və ya ödəniş göndərilmir.
 
+## Nümunələr
+
+- “Bağ evini boyayıram” → daxili divar və ya fasad olduğunu dəqiqləşdirir.
+- “80 m² fasad, iki qat ağ” → PoliAkril, 17,6 L, 86,60 ₼.
+- “5 × 4 m tavan, iki qat ağ” → PoliTavan, 4,4 L, 15,40 ₼.
+- “12 m² metal qapıya iki qat qara parlaq sintetik boya” → Parlaq Boya, 3,3 L, 44,20 ₼, qara rəng.
+- “10 kq Exterior akril macun, 2 qab” → 40,20 ₼.
+
 ## Məhdudiyyətlər
 
-- Statik saytda üç nümunə əvvəlcədən hesablanıb. Kataloq dəyişəndə nümunələri də yeniləyin.
+- Fasad və digər səthlər üçün birbaşa boyanacaq sahə lazımdır. Tavan üçün uzunluq × en istifadə olunur. Yalnız otağın divarları üçün döşəmə sahəsindən təxmini hesablama mümkündür.
+- Hesaba 10% ehtiyat daxildir. Tonlama bazaları və PoliTavan üçün təxmini 10 m²/L norma cavabda göstərilir. Digər məhsullarda m²/L norması yoxdursa, uyğun qab və qiymətlər göstərilir. Həcm və çəki çevrilməsində su əsaslı boya üçün mövcud 1,4 kq/L təxmini əmsalı işlənir.
+- Yeni serverin `/api/status` cavabında `catalog_size` göstərilir. Köhnə server yenilənənədək canlı çat yalnız daxili divar nümunəsini göstərir.
+
+- Statik saytda altı nümunə əvvəlcədən hesablanıb. Kataloq dəyişəndə nümunələri də yeniləyin.
 - Canlı rejimdə son dörd sual-cavab cütü cari mesajla birlikdə Gemini-yə ötürülür. Şəxsi məlumat daxil etməyin. Səhifə yenilənəndə brauzerdə söhbət silinir.
 - Məhsul qiymətinə çatdırılma daxil deyil. Tonlama kodunun kataloqda mövcudluğunu satıcı ilə dəqiqləşdirin.
 - Server bir prosesdə IP üzrə dəqiqədə 8, ümumi 40 sorğu qəbul edir. Hər sorğu bir neçə model çağırışı edə bilər. İctimai istifadədən əvvəl provayderdə xərcləri, kvotanı, trafik limitlərini və məxfilik bildirişini yoxlayın.

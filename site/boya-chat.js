@@ -40,15 +40,18 @@ form button,.cart{background:var(--yellow);padding:10px 14px;border-radius:14px}
 </style>
 <button id="launch" aria-expanded="false" aria-controls="panel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14a4 4 0 0 1-4 4H9l-5 4V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4z" stroke="#ffdb41" stroke-width="2"/><path d="M8 9h8M8 13h5" stroke="white" stroke-width="2"/></svg>AI məsləhətçi</button>
 <section id="panel" role="region" aria-label="Boya məsləhətçisi" hidden>
-<header><div><b>AI məsləhətçi</b><small id="status">Boyaxana</small></div><button id="close" aria-label="Bağla">×</button></header>
-<div id="log" role="log" aria-live="polite"><p>Salam! Daxili divar üçün boya seçək. Otağın ölçülərini və istədiyiniz rəngi yazın, yaxud nümunə seçin.</p><div id="choices"></div></div>
-<form hidden><input aria-label="Mesaj" maxlength="700" placeholder="Məsələn, 80 m², ağ boya" required><button aria-label="Göndər">Göndər</button></form>
+<header><div><b>Boyaxana AI məsləhətçi</b><small id="status"></small></div><button id="close" aria-label="Bağla">×</button></header>
+<div id="log" role="log" aria-live="polite"><p>Salam! Nəyi boyamaq istəyirsiniz? Məhsulun adını da yaza bilərsiniz.</p><div id="choices"></div></div>
+<form hidden><input aria-label="Mesaj" maxlength="700" placeholder="Məsələn, 80 m² fasad" required><button aria-label="Göndər">Göndər</button></form>
 <footer></footer></section>`;
 const $=s=>root.querySelector(s), log=$('#log'), launch=$('#launch'),panel=$('#panel'),form=$('form'),input=$('input'),choices=$('#choices');
 const examples=[
- ['120 m² · Açıq bej','120 m² mənzilin daxili divarlarını iki qat açıq bej rəngə boyamaq istəyirəm. Büdcəm ortadır.','PoliPlus B baza\nTəxminən 300 m² divar üçün 66 L boya lazımdır.\n1 × 2,5 L + 9 × 10 kq\nMəhsullar 291,20 ₼.\n\nTonlama üçün rəng kodu lazımdır.'],
- ['5 × 4 m · Tünd yaşıl','Otaq 5 × 4 m, hündürlük 2,8 m, 1 qapı, 1 pəncərə. Daxili divar, iki qat tünd yaşıl, orta büdcə.','PoliPlus C baza\n46,8 m² divar üçün 10,3 L boya lazımdır.\n2 × 2,5 L + 1 × 10 kq\nMəhsullar 50,90 ₼.\n\nTonlama üçün rəng kodu lazımdır.'],
- ['5 × 4 m · Ağ','Otaq 5 × 4 m, hündürlük 2,8 m, 1 qapı, 1 pəncərə. Daxili divar, iki qat ağ boya, premium.','Ultra · Ağ\n46,8 m² divar üçün 8,6 L boya lazımdır.\n1 × 2,5 L + 1 × 10 kq\nMəhsullar 78,10 ₼.']
+ ['Divar · 120 m²','120 m² mənzilin daxili divarları üçün iki qat açıq bej boya istəyirəm.','PoliPlus B baza\nTəxminən 66 L · 2 qat\n9 × 10 kq + 1 × 2,5 L\n291,20 ₼\nTəxmini sərfiyyat 10 m²/L götürülüb.\nDəqiq tonu operator zəng edəndə birlikdə seçəcəksiniz.'],
+ ['Fasad · 80 m²','80 m² fasada iki qat ağ boya lazımdır.','PoliAkril · Ağ\nTəxminən 17,6 L · 2 qat\n2 × 10 kq + 2 × 2,5 L\n86,60 ₼'],
+ ['Tavan · 5 × 4 m','5 × 4 m otağın tavanı üçün iki qat ağ boya hesabla.','PoliTavan · Ağ\nTəxminən 4,4 L · 2 qat\n2 × 2,5 L\n15,40 ₼\nTəxmini sərfiyyat 10 m²/L götürülüb.'],
+ ['Astar · 40 m²','40 m² divara bir qat Premier Astar hesabla.','Premier Astar\nTəxminən 4 L · 1 qat\n2 × 2,5 L\n27,00 ₼'],
+ ['Metal · 12 m²','12 m² metal qapıya iki qat qara parlaq sintetik boya lazımdır.','Parlaq Boya · Qara\nTəxminən 3,3 L · 2 qat\n1 × 2,5 L + 2 × 0,75 L\n44,20 ₼'],
+ ['Parket · 20 m²','20 m² parketə iki qat parlaq lak hesabla.','Parket Lak Parlaq\nTəxminən 2,6 L · 2 qat\n1 × 2,5 L + 1 × 0,75 L\n29,20 ₼']
 ];
 let ready=false,live=false,busy=false,turns=[];
 function show(on){panel.hidden=!on;launch.hidden=on;launch.setAttribute('aria-expanded',String(on));(on?$('#close'):launch).focus()}
@@ -64,13 +67,14 @@ async function init(){
  ready=true;
  $('#status').textContent='Bağlantı yoxlanılır…';
  $('footer').textContent='İlk açılış bir dəqiqəyədək çəkə bilər.';
- let fail=false;
- if(!demo)try{live=(await request('status')).configured===true}catch{fail=true}
- $('#status').textContent=live?'Gemini · Daxili divarlar':'Demo · Hazır nümunələr';
- if(!live)log.querySelector('p').textContent='Salam! Boya hesablamasını görmək üçün üç nümunədən birini seçin.';
+ let fail=false, catalog=false;
+ if(!demo)try{const status=await request('status');live=status.configured===true;catalog=!!status.catalog_size}catch{fail=true}
+ $('#status').textContent=live?'':'Demo · Hazır nümunələr';
+ if(live&&!catalog)log.querySelector('p').textContent='Salam! Hazırda daxili divar boyasını hesablaya bilirəm.';
+ if(!live)log.querySelector('p').textContent='Salam! Boya hesablamasını görmək üçün nümunələrdən birini seçin.';
  $('footer').textContent=live?'Mesajlar Gemini-yə göndərilir. Şəxsi məlumat yazmayın.':(fail?'Serverə qoşulmaq olmadı. Səhifəni yeniləyib təkrar sınayın.':'Sərbəst yazışma üçün Gemini bağlantısı lazımdır.');
  form.hidden=!live;
- for(const [title,q,a] of examples){
+ for(const [title,q,a] of (live&&!catalog?examples.slice(0,1):examples)){
   const btn=document.createElement('button');btn.textContent=title;
   btn.onclick=()=>{if(busy)return;turns=[];if(live)send(q);else{bubble(q,true);bubble(a);log.append(choices);log.scrollTop=log.scrollHeight}};
   choices.append(btn)
@@ -94,7 +98,7 @@ async function send(q){
   const seq=[...turns.slice(-8),q],out=await request('chat',{turns:seq});
   if(!out.answer)throw Error();
   bubble(out.answer);turns=[...seq,out.answer];
-  if(out.cart&&/^add=\d+\.\d+\.0\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?(?:,\d+\.\d+\.0\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?)*$/.test(out.cart)){
+  if(out.cart&&/^add=\d+\.\d+\.[0-6]\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?(?:,\d+\.\d+\.[0-6]\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?)*$/.test(out.cart)){
    const btn=document.createElement('button');btn.className='cart';btn.textContent='Səbətə əlavə et';
    btn.onclick=()=>{btn.disabled=true;btn.textContent='Səbətə göndərildi';show(false);location.hash=out.cart};
    log.append(btn)

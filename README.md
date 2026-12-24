@@ -13,7 +13,7 @@ Polistar boyalarının onlayn satışı: kataloq (39 məhsul), rəng və həcm s
 
 ## AI məsləhətçi
 
-Sağ altdakı **AI məsləhətçi** düyməsi və ya `/#meslehetci` keçidi çatı açır. Statik saytda `CHAT_API` boş olduqda üç hazır nümunə göstərilir. Canlı söhbət üçün [serveri Render-də qurun](https://render.com/deploy?repo=https://github.com/GadirAliyev/boyaxana), sonra onun açıq ünvanını `site/config.js` faylında `CHAT_API` sahəsinə yazıb saytı yenidən yerləşdirin. Gemini açarı yalnız serverdə saxlanılır.
+Sağ altdakı **AI məsləhətçi** düyməsi və ya `/#meslehetci` keçidi çatı açır. Statik saytda `CHAT_API` boş olduqda altı hazır nümunə göstərilir. Canlı söhbət üçün [serveri Render-də qurun](https://render.com/deploy?repo=https://github.com/GadirAliyev/boyaxana), sonra onun açıq ünvanını `site/config.js` faylında `CHAT_API` sahəsinə yazıb saytı yenidən yerləşdirin. Gemini açarı yalnız serverdə saxlanılır.
 
 [Quraşdırma, Mac-da sınaq və məhdudiyyətlər](web-chat/README.md)
 
