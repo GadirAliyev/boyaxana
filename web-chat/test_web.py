@@ -40,6 +40,45 @@ class Web(unittest.TestCase):
             r=self.c.post("/api/chat",headers=self.header,json={"turns":["120 m² açıq bej, kod 1015-Y10R. Səbətə əlavə et."]})
             self.assertEqual(r.json()["cart"],"add=14.0.0.1.1015-Y10R,14.1.0.9.1015-Y10R")
             self.assertEqual(r.headers["access-control-allow-origin"],"https://boyaxana.az")
+    def test_white_one_step(self):
+        args = dict(mehsul_adi="PoliPlus", uzunluq=8, en=6, hundurluk=2.7)
+        call = Obj(name="boya_hesabla", args=args, id="white")
+        fake = Obj(Client=MagicMock(), types=Obj(GenerateContentConfig=Obj,
+            AutomaticFunctionCallingConfig=Obj, HttpOptions=Obj))
+        send = fake.Client.return_value.__enter__.return_value.chats.create.return_value.send_message
+        send.return_value = Obj(function_calls=[call])
+        message = "8 × 6 m, hündürlük 2,7 m, ağ boya"
+        with patch.dict(sys.modules, {"google": Obj(genai=fake), "google.genai": fake}):
+            result = module.reply([message])
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(result["answer"], "PoliPlus · Ağ\nTəxminən 16,6 L · 2 qat\n2 × 10 kq + 1 × 2,5 L\n92,80 ₼")
+        self.assertEqual(result["cart"], "add=13.0.0.1,13.1.0.2")
+        follow = module.reply([message, result["answer"], "beli elbette elave et"])
+        self.assertEqual(follow["cart"], result["cart"])
+        self.assertEqual(follow["answer"], "PoliPlus · Ağ")
+        self.assertIsNone(module.cart_followup([message, result["answer"], "Yox, bej olsun"]))
+    def test_open_conversation(self):
+        old = ("- **Seçilmiş məhsul:** PoliPlus (ağ rəng, orta büdcəli)\n"
+               "- **Lazım olan boya:** 16.6 litr (2 qat üçün)\n"
+               "Bu məhsulu səbətə əlavə edəkmi?")
+        response = module.reply(["Ağ boya",old,"beli elbette elave et"])
+        self.assertEqual(response, {"answer":"PoliPlus · Ağ","cart":"add=13.0.0.1,13.1.0.2"})
+        retry = module.reply(["Ağ boya",old,"beli elbette elave et",
+                              "Zəhmət olmasa bir daha təsdiq edin.", "bəli"])
+        self.assertEqual(retry, response)
+    def test_tint_code(self):
+        quote = checked_call("boya_hesabla", dict(mehsul_adi="PoliPlus B baza",dosheme_sahesi=120))
+        response = module.offer(quote["mehsul"],66,quote["qablar"],"120 m² bej",code="1015-Y10R")
+        self.assertFalse(response["cart"])
+        self.assertIn("Rəng kodu",response["answer"])
+        turns = ["120 m² bej",response["answer"]]
+        self.assertFalse(module.reply(turns+["bəli"])["cart"])
+        self.assertEqual(module.reply(turns+["1015-Y10R"])["cart"],
+                         "add=14.0.0.1.1015-Y10R,14.1.0.9.1015-Y10R")
+    def test_delivery_only_on_request(self):
+        quote = checked_call("boya_hesabla", dict(mehsul_adi="PoliPlus",uzunluq=8,en=6))
+        result = module.offer("PoliPlus",16.6,quote["qablar"],"Bakıya çatdırılma ilə?")
+        self.assertIn("5 ₼", result["answer"])
     def test_unsupported_area(self):
         self.assertIn("xeta",checked_call("mehsul_tovsiye_et",{"yer":"tavan"}))
         self.assertIn("xeta",checked_call("boya_hesabla",{"mehsul_adi":"PoliTavan","dosheme_sahesi":20}))

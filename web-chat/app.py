@@ -45,9 +45,12 @@ def limit(req):
 def checked_call(name, args):
     if name == "mehsul_tovsiye_et" and str(args.get("yer", "")).strip().lower() != "daxili":
         return {"xeta":"Bu çat yalnız daxili divarlar üçündür."}
+
     if name in ("boya_hesabla","sebet_linki_hazirla"):
-        if args.get("mehsul_adi") not in allowed:
+        if not isinstance(args.get("mehsul_adi"), str) or args["mehsul_adi"] not in allowed:
             return {"xeta":"Kataloqdan dəqiq divar boyası adını seçin."}
+        if name == "sebet_linki_hazirla" and not H.mehsul_tap(args["mehsul_adi"])["tonlanir"]:
+            args = dict(args, reng_kodu="")
         for k, cap in dict(dosheme_sahesi=300,uzunluq=25,en=25,hundurluk=5,
                            qapi_pencere_sayi=40,qat_sayi=4,lazim_olan_litr=220).items():
             val=args.get(k,0)
@@ -59,38 +62,147 @@ def checked_call(name, args):
             return {"xeta":"Rəng kodunu kataloq üzrə dəqiqləşdirin."}
     return M.funksiyani_icra_et(name,args)
 
+# A quote is a preview. Only the existing site button changes the customer's cart.
+WEB_PROMPT = """Sən Boyaxana mağazasının daxili divar boyası üzrə məsləhətçisisən.
+Azərbaycan dilində sadə mətnlə, ən çox iki qısa cümlə ilə cavab ver. Ulduz, başlıq,
+link və texniki izah yazma. Yalnız verilən suala cavab ver. Çatışmayan vacib
+məlumatı bir dəfə soruş. Əvvəl verilmiş məlumatı yenidən istəmə.
+Məhsul seçimi üçün mehsul_tovsiye_et çağır. Rəngi Azərbaycan əlifbasında,
+kiçik hərflə və durğu işarəsiz ötür. Rəng aydın deyilsə, soruş. Büdcə
+deyilməyibsə orta, qat sayı deyilməyibsə 2 götür. Tavan, nəm otaq və fasad
+üçün hesab vermə. Mənzilin döşəmə sahəsini divar sahəsi ilə qarışdırma.
+Miqdar və qiymət üçün həmişə boya_hesabla çağır. Nəticəni sayt özü göstərir.
+Səbətə əlavə etməyi soruşma, təkrar təsdiq istəmə. Müştəri əlavə etmək istəyirsə
+əvvəlki təkliflə sebet_linki_hazirla çağır. Ağ boya üçün kod boş qalır.
+Tonlama kodunu yalnız müştərinin yazdığı kimi istifadə et. Səbətə yalnız müştəri
+düyməni basanda məhsul düşür. Səbətə əlavə etdiyini və ya sistemi yenilədiyini
+demə. Çatdırılmanı yalnız bu haqda soruşanda izah et. Bakı 5 ₼, Sumqayıt və
+Abşeron 8 ₼, 100 ₼ və yuxarı sifarişlərdə pulsuzdur."""
+
+CODE = re.compile(r"(?<![\w.-])(?:[A-Z] )?\d{4}-[A-Z][A-Z0-9]{0,5}(?![\w-])", re.I)
+ADD = re.compile(r"(?:(?:bəli|beli|hə|he|əlbəttə|elbette|ok|səbətə|sebete|əlavə et|elave et)[\s,.!?]*)+", re.I)
+
+
+def local_number(n):
+    return f"{n:g}".replace(".", ",")
+
+
+def valid_code(code, message):
+    # Check the input format and provenance, not availability in the tint catalogue.
+    code = code.strip().upper() if isinstance(code, str) else ""
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9 -]{0,29}", code) or not re.search(r"\d", code):
+        return ""
+    if not re.search(r"(?<![\w.-])" + re.escape(code) + r"(?![\w-]|\.\d)", message.upper()):
+        return ""
+    return code
+
+
+def offer(product, litres, packs, message, code="", coats=None):
+    tint = H.mehsul_tap(product)["tonlanir"]
+    if tint:
+        codes = CODE.findall(message)
+        code = valid_code(codes[0] if len(codes) == 1 else code, message)
+    else:
+        code = ""
+    price = sum(q["cem"] for q in packs)
+    amount = f"{price:.2f}".replace(".", ",")
+    title = product if tint else product + " · Ağ"
+    if code:
+        title += " · " + code
+    summary = f"Təxminən {local_number(litres)} L"
+    if coats:
+        summary += f" · {coats} qat"
+    sizes = " + ".join(f'{q["say"]} × {q["hecm"].replace(".", ",")}' for q in reversed(packs))
+    lines = [title, summary, sizes, f"{amount} ₼"]
+    if re.search(r"çatdır|catdir|dostavka", message, re.I):
+        if price >= 100:
+            lines.append("Çatdırılma pulsuzdur.")
+        elif re.search(r"sumqayıt|sumqayit|abşeron|abseron", message, re.I):
+            lines.append("Sumqayıt və Abşerona çatdırılma 8 ₼.")
+        elif re.search(r"bakı|baki", message, re.I):
+            lines.append("Bakıya çatdırılma 5 ₼.")
+        else:
+            lines.append("Çatdırılma Bakıda 5 ₼, Sumqayıt və Abşeronda 8 ₼.")
+    cart = ""
+    if tint and not code:
+        lines.append("Rəng kodunu yaza bilərsiniz?")
+    else:
+        cart = H.sebete_elave_linki(product, packs, code).partition("#")[2]
+    return {"answer": "\n".join(lines), "cart": cart}
+
+
+def cart_followup(turns):
+    """Handle a short confirmation or tint code without another model round trip."""
+    if len(turns) < 3:
+        return None
+    previous, message = turns[-2].replace("**", ""), turns[-1].strip()
+    # One redundant prompt may already be on screen during migration.
+    if len(turns) >= 5 and ADD.fullmatch(message) and "bir daha təsdiq" in previous.lower():
+        previous = turns[-4].replace("**", "")
+    match = re.match(r"^(.+?)\nTəxminən (\d+(?:[.,]\d+)?) L\b", previous)
+    if match:
+        title, volume = match.groups()
+        product = title.split(" · ")[0]
+    else:
+        # A customer may still have an earlier version's white-paint quote open.
+        legacy = re.search(r"Seçilmiş məhsul:\s*(\w+)\s*\(ağ\b", previous, re.I)
+        qty = re.search(r"Lazım olan boya:\s*(\d+(?:[.,]\d+)?)\s*litr", previous, re.I)
+        if not legacy or not qty:
+            return None
+        product, volume = legacy[1], qty[1]
+    if product not in allowed:
+        return None
+    tint = H.mehsul_tap(product)["tonlanir"]
+    if not ADD.fullmatch(message) and not (tint and CODE.fullmatch(message)):
+        return None
+    litres = float(volume.replace(",", "."))
+    if not 0 < litres <= 220:
+        return None
+    packs = H.en_ucuz_qablar(H.mehsul_tap(product), litres)
+    code = ""
+    if tint:
+        if CODE.fullmatch(message):
+            code = message.upper()
+        elif match and " · " in title:
+            code = valid_code(title.split(" · ")[-1], " ".join(turns[::2]))
+        if not code:
+            return {"answer": "Tonlama üçün rəng kodunu yazın.", "cart": ""}
+    cart = H.sebete_elave_linki(product, packs, code).partition("#")[2]
+    return {"answer": product + (" · " + code if code else " · Ağ"), "cart": cart}
+
+
 def reply(turns):
+    shortcut = cart_followup(turns)
+    if shortcut:
+        return shortcut
     from google import genai
     from google.genai import types
     history=[types.Content(role=("user" if i%2==0 else "model"),
                     parts=[types.Part.from_text(text=t)]) for i,t in enumerate(turns[:-1])]
     config=types.GenerateContentConfig(
-        system_instruction=M.SISTEM_TELIMATI + """
-Veb çatda yalnız daxili divar üçün hesab ver. Tavan, fasad, nəm otaq və qeyri-müəyyən
-rəng barədə mağazadan uyğunluğu dəqiqləşdirməyi tövsiyə et. Rəng sözlərini Azərbaycan
-əlifbasında kiçik hərflə, durğu işarəsiz funksiyaya ötür. Daxili rəngli boya üçün
-büdcə seçiminin məhdud olduğunu de. Heç bir URL yazma, səbət düyməsini sayt göstərir.
-Sadə mətndən istifadə et. Səbət üçün müştərinin açıq razılığı və tonlama üçün onun
-verdiyi kod tələb olunur. Kodu təsdiqlənmiş kimi təqdim etmə.""",
+        system_instruction=WEB_PROMPT,
         tools=list(M.FUNKSIYALAR.values()),
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
     with genai.Client(api_key=key,http_options=types.HttpOptions(timeout=18000)) as client:
         chat=client.chats.create(model=M.MODEL,config=config,history=history)
         content=turns[-1]
-        cart=""
         for _ in range(M.MAKS_ADDIM):
             result=chat.send_message(content)
             if not result.function_calls:
-                text=(result.text or "").strip()[:2300]
+                text=(result.text or "").replace("**","").strip()[:2300]
                 if not text:
                     raise ValueError()
-                return {"answer":text,"cart":cart}
+                return {"answer":text,"cart":""}
             content=[]
             for call in result.function_calls[:4]:
-                data=checked_call(call.name,dict(call.args or {}))
-                if call.name=="sebet_linki_hazirla" and data.get('link'):
-                    cart=data.pop('link').split('#')[-1]
-                    data['duyme_hazirdir']=True
+                args = dict(call.args or {})
+                data = checked_call(call.name, args)
+                if call.name == "boya_hesabla" and data.get("qablar"):
+                    return offer(data["mehsul"], data["lazim_olan_litr"], data["qablar"],
+                                 turns[-1], coats=data["qat_sayi"])
+                if call.name == "sebet_linki_hazirla" and data.get("qablar"):
+                    return offer(args["mehsul_adi"], args["lazim_olan_litr"], data["qablar"],
+                                 turns[-1], code=args.get("reng_kodu", ""))
                 opts=dict(name=call.name,response={'netice':data})
                 if getattr(call,"id",None):
                     opts["id"]=call.id
