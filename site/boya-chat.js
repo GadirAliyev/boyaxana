@@ -26,6 +26,13 @@ p.me{margin-left:auto;color:white;background:var(--navy);border-radius:16px 16px
 #choices button{background:white;color:var(--navy);border:1px solid #cad2f7;border-radius:20px;padding:9px 12px;font-size:14px}
 #choices button:hover{background:#e4eaff}
 form{display:flex;gap:8px;padding:12px}input{padding:10px 12px;border:1px solid #cdd3e6;border-radius:14px;min-width:0;flex:1;font-size:16px}
+form button{position:relative}
+form button:disabled{color:transparent;opacity:1;cursor:wait}
+form button:disabled::after{content:"•••";position:absolute;inset:0;display:grid;place-items:center;color:#101c46;letter-spacing:3px}
+@media(prefers-reduced-motion:no-preference){
+ form button:disabled::after{animation:waiting 1.2s ease-in-out infinite}
+ @keyframes waiting{50%{opacity:.45}}
+}
 form button,.cart{background:var(--yellow);padding:10px 14px;border-radius:14px}
 .cart{margin:0 0 13px}footer{padding:10px 16px;color:#485472;font-size:12px}
 </style>
@@ -69,19 +76,29 @@ async function init(){
 }
 async function send(q){
  if(!live||busy||!q)return;
- busy=true;form.querySelector('button').disabled=true;input.value='';bubble(q,true);
- const pending=bubble('Hesablayıram…');
+ const submit=form.querySelector('button');
+ busy=true;
+ submit.disabled=true;
+ submit.setAttribute('aria-label','Cavab gözlənilir');
+ input.value='';bubble(q,true);
  try{
   const seq=[...turns.slice(-8),q],out=await request('chat',{turns:seq});
   if(!out.answer)throw Error();
-  pending.remove();bubble(out.answer);turns=[...seq,out.answer];
+  bubble(out.answer);turns=[...seq,out.answer];
   if(out.cart&&/^add=\d+\.\d+\.0\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?(?:,\d+\.\d+\.0\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?)*$/.test(out.cart)){
    const btn=document.createElement('button');btn.className='cart';btn.textContent='Səbətə əlavə et';
    btn.onclick=()=>{btn.disabled=true;btn.textContent='Səbətə göndərildi';show(false);location.hash=out.cart};
    log.append(btn)
   }
- }catch(e){pending.textContent=e.message==='429'?'Bir dəqiqə sonra yenidən cəhd edin.':'Cavab alınmadı. Yenidən cəhd edin.';if(!input.value)input.value=q}
- finally{busy=false;form.querySelector('button').disabled=false;log.scrollTop=log.scrollHeight}
+ }catch(e){
+  bubble(e.message==='429'?'Bir dəqiqə sonra yenidən cəhd edin.':'Cavab alınmadı. Yenidən cəhd edin.');
+  if(!input.value) input.value=q;
+ }finally{
+  busy=false;
+  submit.disabled=false;
+  submit.setAttribute('aria-label','Göndər');
+  log.scrollTop=log.scrollHeight;
+ }
 }
 launch.onclick=()=>{show(true);init()};$('#close').onclick=()=>show(false);
 root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)show(false)});
