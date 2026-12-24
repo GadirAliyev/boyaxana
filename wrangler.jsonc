@@ -1,0 +1,9 @@
+// Cloudflare Workers Builds: GitHub-a hər push-dan sonra sayt avtomatik yenilənir.
+// "name" Cloudflare-dəki Worker adı ilə eyni olmalıdır.
+{
+  "name": "icy-heart-cf4e",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site"
+  }
+}

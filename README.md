@@ -22,7 +22,7 @@ Sağ altdakı **AI məsləhətçi** düyməsi və ya `/#meslehetci` keçidi çat
 - **Məhsullar və qiymətlər:** `site/index.html` → `const P=[...]`
 - **Şəkillər:** `site/img/`
 
-Dəyişiklikdən sonra Cloudflare → icy-heart-cf4e → **New deployment** → `site/` qovluğunun içindəkiləri yükləyin.
+Sayt GitHub-a qoşulub (`wrangler.jsonc`): `main` budağına hər push-dan sonra Cloudflare saytı avtomatik yeniləyir. Zip yükləmək lazım deyil.
 
 ## Gizli məlumatlar
 Telegram tokeni repoda **yoxdur**. O, Cloudflare → boyana-order → Settings → Variables and Secrets bölməsində saxlanılır (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`).
