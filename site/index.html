@@ -126,7 +126,10 @@ body:has(#palette[open]){overflow:hidden}
 .tone-note{font-size:13px;color:var(--mut);margin:10px 0 4px;line-height:1.4}
 .tone-preview{border-radius:13px;padding:16px;margin-top:14px;min-height:80px;box-shadow:inset 0 0 0 1px #11193f15;overflow-wrap:anywhere}
 .tone-preview strong{font-size:20px;line-height:1.3}.tone-preview small{display:block;font-weight:500;font-size:13px}
-.tone-preview b{font-size:18px;white-space:nowrap;flex:none}
+.tone-preview b{font-size:18px;white-space:nowrap;flex:none;text-align:right}
+.tone-fee{display:block;font:600 12px/1.35 Inter,sans-serif;margin-top:3px;white-space:normal}
+.price .tone-fee,.li .tone-fee{color:var(--blue)}
+.fee-info{font-size:13px;line-height:1.4;color:var(--ink);background:var(--soft);padding:8px 10px;border-radius:10px}
 .tone-group{margin:14px 0 6px;font-size:14px;font-weight:650}
 .tone-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
 .tone-grid button{border:1px solid #73809a33;padding:0;border-radius:9px;min-height:40px;height:clamp(40px,5.3vh,49px)}
@@ -149,10 +152,9 @@ body:has(#palette[open]){overflow:hidden}
 <dialog id="palette" aria-labelledby="toneTitle">
  <div class="tone-main">
   <div class="tone-head"><h3 id="toneTitle">Rəng seç</h3><button id="toneClose" aria-label="Bağla">×</button></div>
-  <p class="tone-note" id="toneAlternative" hidden></p>
   <div class="tone-preview" id="tonePreview" aria-live="polite">
    <div><strong id="toneName"></strong><small id="toneProduct"></small></div>
-   <b id="tonePrice"></b>
+   <b><span id="tonePrice"></span><span id="toneFee" class="tone-fee" hidden>+ tonlama haqqı</span></b>
   </div>
   <div class="tone-mode">
    <button data-mode="samples">Palitra</button><button data-mode="code">Rəng kodu</button>
@@ -160,14 +162,14 @@ body:has(#palette[open]){overflow:hidden}
   <div id="toneOptions"></div>
   <div id="toneManual" hidden>
    <div class="tone-code-row" id="toneBases">
-    <button data-base="B">Açıq · B baza</button><button data-base="C">Tünd · C baza</button>
+    <button data-base="B">Açıq ton</button><button data-base="C">Tünd ton</button>
    </div>
    <input class="tin" id="toneCode" maxlength="30" aria-label="Rəng kodu" placeholder="Məsələn, 1050-Y20R" autocomplete="off">
-   <p class="tone-note">Kataloqdakı kodu yazın. Operator baza və kodu təsdiqləyəcək.</p>
+   <p class="tone-note">Kataloqdakı kodu yazın. Operator rəng kodunu təsdiqləyəcək.</p>
   </div>
-  <p class="tone-note" id="toneNotice">Ekrandakı çalarlar təxminidir. Dəqiq tonu və tonlama qiymətini operatorla dəqiqləşdirin.</p>
+  <p class="tone-note" id="toneNotice">Ekrandakı çalarlar təxminidir. Tünd rəng üçün tonlama haqqı ayrıca hesablanır. Operator yekun qiyməti sizinlə razılaşdıracaq.</p>
  </div>
- <div class="tone-foot"><button class="ghost" id="toneWhite">Ağ seç</button><button class="btn" id="toneApply">Rəngi seç</button></div>
+ <div class="tone-foot"><button class="ghost" id="toneWhite">Ağ seç</button><button class="btn" id="toneApply">Seçimi tətbiq et</button></div>
 </dialog>
 
 <section class="band cat" id="katalog"><div class="wrap">
@@ -175,7 +177,7 @@ body:has(#palette[open]){overflow:hidden}
   <div class="tools" id="chips"></div>
   <div class="tools" style="margin-top:-12px"><input class="srch" id="q" type="search" placeholder="Məhsul axtar: məs. Ultra, fasad, lak, tiner"><select class="sort" id="sort" aria-label="Sırala"><option value="pop">Populyar</option><option value="asc">Ucuzdan bahaya</option><option value="desc">Bahadan ucuza</option></select></div>
   <div class="grid" id="grid"></div>
-  <p class="tag" style="margin-top:14px">Qiymətlər manatla göstərilib. PoliPlus və PoliAkril üçün açıq tonlar B, tünd tonlar C bazası ilə göstərilir. Ekrandakı çalarlar təxminidir. Dəqiq rəngi, bazanı və tonlama qiymətini operatorla dəqiqləşdirin.</p>
+  <p class="tag" style="margin-top:14px">Qiymətlər manatla göstərilib. Tünd rənglər üçün tonlama haqqı qiymətə daxil deyil. Operator dəqiq tonu və yekun məbləği sizinlə razılaşdıracaq.</p>
 </div></section>
 
 <style>
@@ -295,7 +297,7 @@ const P=[{"id": 1, "n": "Parlaq Boya", "c": "sin", "d": "Parlaq sintetik boya: m
  {"id": 14, "n": "PoliPlus B baza", "c": "int", "d": "Tonlama bazası: istədiyiniz rəngə maşınla tonlanır", "cols": [], "tint": true, "sz": [["2.5 L", 11.3], ["10 kq", 31.1], ["15 L", 77.3]], "pop": 3, "img": "img/poliplus.jpg"},
  {"id": 15, "n": "PoliPlus C baza", "c": "int", "d": "Tünd rənglər üçün tonlama bazası", "cols": [], "tint": true, "sz": [["2.5 L", 11.8], ["10 kq", 27.3], ["15 L", 63.3]], "pop": 3, "img": "img/poliplus.jpg"},
  {"id": 16, "n": "PoliPlastic", "c": "int", "d": "Su əsaslı akril mat daxili boya · 8–10 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 10.4], ["10 kq", 25.2], ["15 L", 59.0]], "pop": 9, "img": "img/poliplastic.jpg"},
- {"id": 17, "n": "PoliTavan", "c": "int", "d": "Tavan üçün ağ su əsaslı boya", "cols": [0], "tint": false, "sz": [["2.5 L", 7.7], ["10 kq", 18.7], ["15 L", 44.7]], "pop": 3, "img": ""},
+ {"id": 17, "n": "PoliTavan", "c": "int", "d": "Tavan üçün su əsaslı boya", "cols": [0], "tint": false, "sz": [["2.5 L", 7.7], ["10 kq", 18.7], ["15 L", 44.7]], "pop": 3, "img": ""},
  {"id": 18, "n": "Diamond", "c": "ext", "d": "Su əsaslı parlaq boya: suvaq, beton, taxta, metal · 15–20 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 47.5], ["7.5 L", 118.8], ["15 L", 225.6]], "pop": 3, "img": "img/diamond.jpg"},
  {"id": 19, "n": "Polisilan", "c": "ext", "d": "Silikonlu akril fasad boyası, 2 qat · 10–12 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 20.0], ["10 kq", 52.8], ["15 L", 120.0]], "pop": 7, "img": "img/polisilan.jpg"},
  {"id": 20, "n": "PoliAkril", "c": "ext", "d": "Su əsaslı akril mat fasad boyası · 10–12 m²/L", "cols": [0], "tint": false, "sz": [["2.5 L", 12.5], ["10 kq", 30.8], ["15 L", 74.0]], "pop": 8, "img": "img/poliakril.jpg"},
@@ -333,52 +335,53 @@ const tones = {
  C:[["Antrasit","#353c46"],["Tünd boz","#60666e"],["Qəhvəyi","#704833"],["Terrakota","#b6573e"],["Bordo","#812c42"],["Qırmızı","#bd3837"],
     ["Tünd göy","#1f355c"],["Mavi","#295b9f"],["Petrol","#116374"],["Tünd yaşıl","#215443"],["Zeytun","#566538"],["Oxra","#a86b18"]]
 };
-const families={int:{white:13,B:14,C:15},ext:{white:20,B:21,C:22}};
+const waterPaint=p=>p.c==="int"||p.c==="ext";
 const productById=id=>P.find(p=>p.id===id);
-const fixedBase=p=>p.tint?(p.id===families[p.c].B?"B":"C"):"";
-const toneOf=(p,name)=>p.tint?tones[fixedBase(p)].find(t=>t[0]===name):null;
-const variant=(p,st)=>st.tone?productById(families[p.c][st.tone.base]):p;
+const fixedBase=p=>({14:"B",15:"C",21:"B",22:"C"})[p.id]||"";
+const allTones=[...tones.B,...tones.C];
+function toneOf(p,name){
+ if(!name||!waterPaint(p))return null;
+ return (tones[fixedBase(p)]||allTones).find(t=>t[0]===name);
+}
+// Keep the selected paint and pack price. The operator quotes pigment separately.
+// Use the existing order colour label for the tone group of a manually supplied code.
+const darkCode="Tünd ton", lightCode="Açıq ton";
+const feeLabel='<span class="tone-fee">+ tonlama haqqı</span>';
+const feeNote="Tünd rəng üçün tonlama haqqı məbləğə daxil deyil. Operator yekun qiyməti sizinlə razılaşdıracaq.";
+const feeNotice='<div class="fee-info">'+feeNote+'</div>';
+function needsFee(p,shade,code){
+ return waterPaint(p)&&(fixedBase(p)==="C"||tones.C.some(t=>t[0]===shade)||(code&&shade===darkCode));
+}
+const hasFee=()=>cart.some(x=>needsFee(productById(x.id),x.shade,x.t));
 const palette=$("#palette");
 let picking;
 function toneButton(p,st){
- const family=families[p.c],current=variant(p,st),token=st.tone;
- const alternative=p.id!==family.white&&!p.tint;
- const selected=toneOf(current,token?.name);
+ const token=st.tone,selected=toneOf(p,token?.name);
  const samples=selected?[selected[1]]:token?.code?[]:p.tint?tones[fixedBase(p)].filter((_,i)=>[1,4,8,10].includes(i)).map(t=>t[1]):["#ebd3aa","#c67f65","#618ab8","#215443"];
- const label=alternative?"Rəngli alternativ":token?token.name||token.code:"Rəng seç";
- const note=alternative?"Ağ · Rəngli seçim üçün "+productById(family.white).n:
-   current.tint?"Baza qiyməti · Tonu operator təsdiqləyir":"Ağ";
+ const label=token?token.name||token.code:"Rəng seç";
+ const note=token?(token.base==="C"?darkCode:lightCode):p.tint?"Tonlama üçün rəng seçin":"Ağ";
  return '<button class="tone-pick" data-palette aria-haspopup="dialog" aria-label="'+esc(label+" · "+p.n)+'"><i aria-hidden="true">'+
   samples.map(hex=>'<em style="background:'+hex+'"></em>').join("")+'</i><span>'+esc(label)+'</span></button><small class="tone-info">'+note+'</small>';
 }
 
-function openTones(source){
- const family=families[source.c],alternate=!source.tint&&source.id!==family.white;
- const target=alternate?productById(family.white):source;
- const existing=alternate?null:sel[target.id].tone;
+function openTones(target){
+ const {tone:existing,sz:size}=sel[target.id];
  const base=fixedBase(target)||existing?.base||"B";
- const currentSize=source.sz[sel[source.id].sz][0];
- const matched=target.sz.findIndex(q=>q[0]===currentSize);
- const size=Math.max(0,matched);
- picking={target,alternate,size,base,name:existing?.name||"",manual:!!existing?.code};
+ picking={target,size,base,name:existing?.name||"",manual:!!existing?.code};
  $("#toneCode").value=existing?.code||"";
  $("#toneTitle").textContent=target.n+" · Rəng seç";
- $("#toneAlternative").hidden=!alternate;
- $("#toneAlternative").textContent=alternate?source.n+" kataloqda yalnız ağ rəngdədir. Rəngli alternativ "+target.n+" "+(source.c==="int"?"daxili divarlar":"fasad")+" üçündür.":"";
- if(matched<0)$("#toneAlternative").textContent+=" "+currentSize+" qabı yoxdur. Başqa həcm seçə bilərsiniz.";
- $("#toneWhite").hidden=!!target.tint||alternate;
+ $("#toneWhite").hidden=!!target.tint;
  $("#toneBases").hidden=!!target.tint;
  $("#toneOptions").innerHTML=Object.entries(tones).filter(([key])=>!target.tint||key===base).map(([key,rows])=>
-  '<div class="tone-group">'+(key==="B"?"Açıq tonlar · B baza":"Tünd tonlar · C baza")+'</div><div class="tone-grid">'+
+  '<div class="tone-group">'+(key==="B"?"Açıq tonlar":"Tünd tonlar")+'</div><div class="tone-grid">'+
   rows.map(([name,hex])=>'<button title="'+name+'" aria-label="'+name+'" data-shade="'+name+'" data-group="'+key+'" style="background:'+hex+';color:'+(key==="B"?"#0d1233":"#fff")+'"></button>').join("")+'</div>').join("");
  updateTones();
  palette.showModal();
  palette.scrollTop=0;
 }
 function updateTones(){
- const {target,base,name,manual,alternate,size}=picking;
- const p=productById(families[target.c][base]);
- const shade=manual?null:toneOf(p,name);
+ const {target,base,name,manual,size}=picking;
+ const shade=manual?null:toneOf(target,name);
  const code=manual?$("#toneCode").value.trim():"";
  $("#toneOptions").hidden=manual;
  $("#toneManual").hidden=!manual;
@@ -388,24 +391,20 @@ function updateTones(){
  $("#tonePreview").style.background=shade?shade[1]:"var(--soft)";
  $("#tonePreview").style.color=shade?(base==="C"?"#fff":"#0d1233"):"var(--ink)";
  $("#toneName").textContent=shade?shade[0]:manual?code||"Kodu yazın":"Çalar seçin";
- const showBase=manual||shade||target.tint;
- $("#toneProduct").textContent=(showBase?p.n:target.n)+" · "+p.sz[size][0];
- $("#tonePrice").textContent=showBase?fmt(p.sz[size][1]):"";
- $("#toneApply").textContent=alternate?(target.c==="int"?"PoliPlus-a keç":"PoliAkril-ə keç"):"Seçimi tətbiq et";
+ $("#toneProduct").textContent=target.n+" · "+target.sz[size][0];
+ $("#tonePrice").textContent=fmt(target.sz[size][1]);
+ $("#toneFee").hidden=base!=="C";
  $("#toneApply").disabled=manual?!code:!shade;
 }
 function applyTone(white){
- const {target,base,name,manual,alternate,size}=picking;
+ const {target,base,name,manual}=picking;
  const st=sel[target.id];
  st.tone=white?null:{base,name:manual?"":name,code:manual?$("#toneCode").value.trim():""};
- st.sz=size;
  palette.close();
- if(alternate)$("#q").value="";
  render();
  const card=$('.card[data-id="'+target.id+'"]');
  if(card){
   card.querySelector("[data-palette]").focus({preventScroll:true});
-  if(alternate)card.scrollIntoView({block:"center"});
  }
 }
 $("#toneClose").addEventListener("click",()=>palette.close());
@@ -436,41 +435,43 @@ function render(){
  const q=$("#q").value.trim().toLowerCase(),s=$("#sort").value;
  let L=P.filter(p=>(cat=="all"||p.c==cat)&&(!q||(p.n+" "+p.d).toLowerCase().includes(q)));
  L.sort((a,b)=>s=="asc"?a.sz[0][1]-b.sz[0][1]:s=="desc"?b.sz[0][1]-a.sz[0][1]:b.pop-a.pop);
- $("#grid").innerHTML=L.length?L.map(source=>{const st=sel[source.id],p=variant(source,st),col=COLORS[st.col],hex=col?col[1]:"#c7cde6",tool=false;
-  return `<article class="card" data-id="${source.id}"><div class="pic${p.img?" ph":""}" style="background:${p.img?"#fff":hex+"55"}">${p.img?`<img src="${p.img}" alt="${p.n}" loading="lazy">`:canSvg(hex,tool)}</div><div class="body">
+ $("#grid").innerHTML=L.length?L.map(p=>{const st=sel[p.id],col=toneOf(p,st.tone?.name)||COLORS[st.col],hex=col?col[1]:"#c7cde6",tool=false;
+  return `<article class="card" data-id="${p.id}"><div class="pic${p.img?" ph":""}" style="background:${p.img?"#fff":hex+"55"}">${p.img?`<img src="${p.img}" alt="${p.n}" loading="lazy">`:canSvg(hex,tool)}</div><div class="body">
   <span class="tag">${CATS.find(c=>c[0]==p.c)[1]}</span><h3>${p.n}</h3><span class="tag">${p.d}</span>
-  ${families[source.c]?toneButton(source,st):p.cols.length>1?`<div class="sw">${p.cols.map(i=>`<button data-col="${i}" title="${COLORS[i][0]}" aria-label="${COLORS[i][0]}" aria-pressed="${i==st.col}" style="background:${COLORS[i][1]}"></button>`).join("")}</div><span class="cname">Rəng: ${col[0]}</span>`:col?`<span class="cname">Rəng: ${col[0]}</span>`:""}
+  ${waterPaint(p)?toneButton(p,st):p.cols.length>1?`<div class="sw">${p.cols.map(i=>`<button data-col="${i}" title="${COLORS[i][0]}" aria-label="${COLORS[i][0]}" aria-pressed="${i==st.col}" style="background:${COLORS[i][1]}"></button>`).join("")}</div><span class="cname">Rəng: ${col[0]}</span>`:col?`<span class="cname">Rəng: ${col[0]}</span>`:""}
   <div class="sz">${p.sz.map((z,i)=>`<button data-sz="${i}" aria-pressed="${i==st.sz}">${z[0]}</button>`).join("")}</div>
-  <div class="buy"><span class="price">${fmt(p.sz[st.sz][1])}</span><button class="btn" data-add>Səbətə</button></div></div></article>`}).join(""):`<div class="empty">Heç nə tapılmadı. Axtarışı dəyişin.</div>`;
+  <div class="buy"><span class="price">${fmt(p.sz[st.sz][1])}${(st.tone?.base||fixedBase(p))==="C"?feeLabel:""}</span><button class="btn" data-add>Səbətə</button></div></div></article>`}).join(""):`<div class="empty">Heç nə tapılmadı. Axtarışı dəyişin.</div>`;
 }
-$("#grid").addEventListener("click",e=>{const card=e.target.closest(".card");if(!card)return;const source=productById(+card.dataset.id),st=sel[source.id],p=variant(source,st);
+$("#grid").addEventListener("click",e=>{const card=e.target.closest(".card");if(!card)return;const p=productById(+card.dataset.id),st=sel[p.id];
  const c=e.target.closest("[data-col]"),z=e.target.closest("[data-sz]");
- if(e.target.closest("[data-palette]")){openTones(source);return}
+ if(e.target.closest("[data-palette]")){openTones(p);return}
  if(c){st.col=+c.dataset.col;render()}else if(z){st.sz=+z.dataset.sz;render()}
  else if(e.target.closest("[data-add]")){
-  if(p.tint&&!st.tone){openTones(source);return}
-  const col=p.tint?-1:st.col, t=st.tone?.code||"", shade=st.tone?.name||"";
+  if(p.tint&&!st.tone){openTones(p);return}
+  const col=st.tone?-1:st.col, t=st.tone?.code||"";
+  const shade=t&&!p.tint?(st.tone.base==="C"?darkCode:lightCode):st.tone?.name||"";
   addLine(p,st.sz,col,1,t,shade);save();upd();
   const b=e.target.closest("[data-add]");b.textContent="Əlavə olundu ✓";setTimeout(()=>b.textContent="Səbətə",1200)
  }
 });
 function addLine(p,sz,col,q,t="",shade=""){
- const key=shade?JSON.stringify([p.id,sz,shade]):p.id+"-"+col+"-"+sz+"-"+t;
+ const key=t&&shade?JSON.stringify([p.id,sz,shade,t]):shade?JSON.stringify([p.id,sz,shade]):p.id+"-"+col+"-"+sz+"-"+t;
  const found=cart.find(x=>x.key===key);
  if(found)found.q+=q;
  else cart.push({key,id:p.id,col,sz,q,t,shade});
 }
 function restoreLine(i){
- const p=productById(i.id),shade=p&&toneOf(p,i.reng)?.[0];
+ const p=productById(i.id);
+ const shade=p&&waterPaint(p)&&i.kod&&[darkCode,lightCode].includes(i.reng)?i.reng:p&&toneOf(p,i.reng)?.[0];
  if(!p||!p.sz[i.szi]||(p.tint&&!i.kod&&!shade))return false;
- const col=p.cols.includes(i.coli)?i.coli:(p.cols[0]??-1);
+ const col=shade||i.kod?-1:p.cols.includes(i.coli)?i.coli:(p.cols[0]??-1);
  addLine(p,i.szi,col,i.say,i.kod||"",shade);
  return true;
 }
 function orderItems(){
  return cart.map(x=>{
   const p=productById(x.id), [hecm,qiymet]=p.sz[x.sz];
-  const reng=toneOf(p,x.shade)?.[0]||COLORS[x.col]?.[0]||"";
+  const reng=x.shade||COLORS[x.col]?.[0]||"";
   return {id:p.id,szi:x.sz,coli:x.col,ad:p.n,hecm,reng,kod:x.t||"",say:x.q,qiymet,cem:+(qiymet*x.q).toFixed(2)};
  });
 }
@@ -501,9 +502,9 @@ function upd(){
  if(!cart.length){dl.innerHTML=`<div class="empty" style="margin-top:20px">Səbət boşdur.<br>Kataloqdan məhsul seçin.</div>`;df.innerHTML="";step="cart";$("#dtitle").textContent="Səbət";return}
  if(step=="cart"){
   $("#dtitle").textContent="Səbət";
-  dl.innerHTML=cart.map(x=>{const p=P.find(y=>y.id==x.id),c=toneOf(p,x.shade)||COLORS[x.col];return `<div class="li" data-k="${esc(x.key)}"><span class="dot" style="background:${c?c[1]:"var(--soft)"}"></span><div><b>${p.n}</b><small>${c?esc(c[0])+" · ":""}${x.t?"Kod "+esc(x.t)+" · ":""}${p.sz[x.sz][0]}</small><small>${fmt(p.sz[x.sz][1]*x.q)}</small></div><div class="qty"><button data-d="-1" aria-label="Azalt">−</button><span>${x.q}</span><button data-d="1" aria-label="Artır">+</button></div></div>`}).join("");
+  dl.innerHTML=cart.map(x=>{const p=P.find(y=>y.id==x.id),c=toneOf(p,x.shade)||COLORS[x.col];return `<div class="li" data-k="${esc(x.key)}"><span class="dot" style="background:${c?c[1]:"var(--soft)"}"></span><div><b>${p.n}</b><small>${x.shade?esc(x.shade)+" · ":c?esc(c[0])+" · ":""}${x.t?"Kod "+esc(x.t)+" · ":""}${p.sz[x.sz][0]}</small><small>${fmt(p.sz[x.sz][1]*x.q)}${needsFee(p,x.shade,x.t)?feeLabel:""}</small></div><div class="qty"><button data-d="-1" aria-label="Azalt">−</button><span>${x.q}</span><button data-d="1" aria-label="Artır">+</button></div></div>`}).join("");
   const s=sub();
-  df.innerHTML=`<div class="tr"><span>Məhsullar</span><b>${fmt(s)}</b></div><div class="tr tag"><span>${s>=C.FREE_FROM?"Çatdırılma pulsuzdur":"Pulsuz çatdırılmaya "+fmt(C.FREE_FROM-s)+" qalıb"}</span></div><button class="btn" id="toCk">Sifarişi rəsmiləşdir</button>`;
+  df.innerHTML=`<div class="tr"><span>Məhsullar</span><b>${fmt(s)}</b></div><div class="tr tag"><span>${s>=C.FREE_FROM?"Çatdırılma pulsuzdur":"Pulsuz çatdırılmaya "+fmt(C.FREE_FROM-s)+" qalıb"}</span></div>${hasFee()?feeNotice:""}<button class="btn" id="toCk">Sifarişi rəsmiləşdir</button>`;
  }else if(step=="ck"){
   $("#dtitle").textContent="Sifariş";
   dl.innerHTML=`<form class="ck" id="ck" novalidate>
@@ -514,7 +515,7 @@ function upd(){
    ${me?`<label class="ckb" id="fsvw"><input type="checkbox" id="fsv"> Bu ünvanı profilimdə saxla</label>`:`<div class="tag" style="font-size:14px">Profiliniz var? <button type="button" class="lnk" id="ckLogin">Daxil olun</button>: məlumatlar avtomatik dolacaq.</div>`}
    <div class="pay"><label><input type="radio" name="pay" value="Nağd" checked style="min-height:auto;width:auto"> Nağd</label><label><input type="radio" name="pay" value="Kart" style="min-height:auto;width:auto"> Kartla (kuryerə)</label></div>
    <textarea id="fm" rows="2" placeholder="Qeyd (istəyə görə)"></textarea><input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><div class="err" id="ferr"></div></form>`;
-  const tot=()=>{const c=$("#fc").value,sh=ship(c),d=disc();df.innerHTML=`<div class="tr"><span>Məhsullar</span><span>${fmt(sub())}</span></div>${d?`<div class="tr" style="color:#0b6b52"><span>Usta endirimi ${me.endirim}%</span><span>−${fmt(d)}</span></div>`:""}<div class="tr"><span>Çatdırılma</span><span>${sh?fmt(sh):"Pulsuz"}</span></div><div class="tr tot"><span>Cəmi</span><span>${fmt(sub()-d+sh)}</span></div><button class="btn" id="place">Sifarişi təsdiqlə</button><button class="ghost" id="back">Səbətə qayıt</button>`};
+  const tot=()=>{const c=$("#fc").value,sh=ship(c),d=disc();df.innerHTML=`<div class="tr"><span>Məhsullar</span><span>${fmt(sub())}</span></div>${d?`<div class="tr" style="color:#0b6b52"><span>Usta endirimi ${me.endirim}%</span><span>−${fmt(d)}</span></div>`:""}<div class="tr"><span>Çatdırılma</span><span>${sh?fmt(sh):"Pulsuz"}</span></div><div class="tr tot"><span>${hasFee()?"İlkin məbləğ":"Cəmi"}</span><span>${fmt(sub()-d+sh)}</span></div>${hasFee()?feeNotice:""}<button class="btn" id="place">Sifarişi təsdiqlə</button><button class="ghost" id="back">Səbətə qayıt</button>`};
   $("#fc").addEventListener("change",()=>{$("#fa").disabled=$("#fc").value==PICK;tot()});
   if(me){$("#fn").value=me.ad||"";$("#fp").value=me.telefon||""}
   const fsa=$("#fsa");if(fsa)fsa.addEventListener("change",()=>{const a=addrs.find(x=>x.id==fsa.value);if(a){if(DEL[a.sheher]!==undefined)$("#fc").value=a.sheher;$("#fa").value=a.unvan}else $("#fa").value="";$("#fsvw").hidden=!!a;tot()});
@@ -530,10 +531,11 @@ $("#df").addEventListener("click",async e=>{
   const n=$("#fn").value.trim(),ph=$("#fp").value.replace(/\D/g,""),c=$("#fc").value,a=$("#fa").value.trim();
   const err=!n?"Adınızı yazın.":ph.length<9?"Düzgün telefon nömrəsi yazın.":(c!=PICK&&!a)?"Çatdırılma ünvanını yazın.":"";
   if(err){$("#ferr").textContent=err;return}
-  const total=sub()-disc()+ship(c),no="BX-"+String(Date.now()).slice(-6),pay=(document.querySelector("[name=pay]:checked")||{}).value||"Nağd",note=$("#fm").value.trim();
+  const total=sub()-disc()+ship(c),no="BX-"+String(Date.now()).slice(-6),pay=(document.querySelector("[name=pay]:checked")||{}).value||"Nağd",pending=hasFee();
+  const note=[pending?feeNote:"",$("#fm").value.trim()].filter(Boolean).join("\n");
   const items=orderItems();
   const order={no,tarix:new Date().toLocaleString("az-AZ"),ad:n,telefon:$("#fp").value.trim(),sheher:c,unvan:a,odenis:pay,qeyd:note,mehsullar:items,catdirilma:ship(c),cem:+total.toFixed(2),yadda_saxla:!!($("#fsv")&&$("#fsv").checked&&!($("#fsa")&&$("#fsa").value))};
-  const msg=`Salam! Sifariş ${no}\n`+items.map(i=>`• ${i.ad} ${i.hecm}${i.reng?" ("+i.reng+")":""}${i.kod?" kod "+i.kod:""} × ${i.say} = ${fmt(i.cem)}`).join("\n")+(disc()?`\nUsta endirimi: −${fmt(disc())}`:"")+`\nÇatdırılma: ${order.catdirilma?fmt(order.catdirilma):"pulsuz"}\nCəmi: ${fmt(order.cem)}\nAd: ${n}\nTelefon: ${order.telefon}\n${c}${a?", "+a:""}\nÖdəniş: ${pay}${note?"\nQeyd: "+note:""}`;
+  const msg=`Salam! Sifariş ${no}\n`+items.map(i=>`• ${i.ad} ${i.hecm}${i.reng?" ("+i.reng+")":""}${i.kod?" kod "+i.kod:""} × ${i.say} = ${fmt(i.cem)}`).join("\n")+(disc()?`\nUsta endirimi: −${fmt(disc())}`:"")+`\nÇatdırılma: ${order.catdirilma?fmt(order.catdirilma):"pulsuz"}\n${pending?"İlkin məbləğ":"Cəmi"}: ${fmt(order.cem)}\nAd: ${n}\nTelefon: ${order.telefon}\n${c}${a?", "+a:""}\nÖdəniş: ${pay}${note?"\nQeyd: "+note:""}`;
   if($("#hp")&&$("#hp").value)return;
   const btn=e.target;btn.disabled=true;btn.textContent="Göndərilir…";
   let sent=false;
@@ -542,7 +544,7 @@ $("#df").addEventListener("click",async e=>{
   const wa=C.WHATSAPP?`https://wa.me/${C.WHATSAPP.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`:"";
   if(!sent&&!wa){$("#ferr").textContent="Sifariş göndərilmədi. Bir az sonra yenidən cəhd edin və ya bizə zəng edin"+(C.PHONE_TEXT?": "+C.PHONE_TEXT:".");btn.disabled=false;btn.textContent="Sifarişi təsdiqlə";return}
   step="done";cart=[];save();$("#cnt").textContent=0;$("#dtitle").textContent="Təşəkkürlər";
-  $("#dl").innerHTML=`<div class="done"><svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33" fill="#2ec4a6"/><path d="M20 36l10 10 20-22" stroke="#fff" stroke-width="6" fill="none"/></svg><h3>${sent?"Sifariş qəbul edildi":"Son addım"}</h3><p>Nömrə: <b>${no}</b><br>Cəmi: <b>${fmt(total)}</b></p><p class="tag">${sent?esc(n)+", operatorumuz təsdiq üçün "+esc(order.telefon)+" nömrəsinə zəng edəcək."+(wa?" Sürətli təsdiq üçün sifarişi WhatsApp-a da göndərə bilərsiniz.":""):"Sifarişin bizə çatması üçün aşağıdakı düymə ilə onu WhatsApp-da göndərin."}</p>${wa?`<a class="wabtn" href="${wa}" target="_blank" rel="noopener">Sifarişi WhatsApp-da göndər</a>`:""}${sent?(me?`<p class="tag">Sifarişin statusunu profilinizdə izləyə bilərsiniz.</p><button class="lnk" id="toOrders">Sifarişlərimə bax</button>`:`<p class="tag">Profil yaradın: növbəti sifarişdə məlumatlarınız avtomatik dolacaq, sifarişləri izləyə biləcəksiniz.</p><button class="lnk" id="toReg">Profil yarat</button>`):""}</div>`;
+  $("#dl").innerHTML=`<div class="done"><svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33" fill="#2ec4a6"/><path d="M20 36l10 10 20-22" stroke="#fff" stroke-width="6" fill="none"/></svg><h3>${sent?"Sifariş qəbul edildi":"Son addım"}</h3><p>Nömrə: <b>${no}</b><br>${pending?"İlkin məbləğ":"Cəmi"}: <b>${fmt(total)}</b></p>${pending?feeNotice:""}<p class="tag">${sent?esc(n)+", operatorumuz təsdiq üçün "+esc(order.telefon)+" nömrəsinə zəng edəcək."+(wa?" Sürətli təsdiq üçün sifarişi WhatsApp-a da göndərə bilərsiniz.":""):"Sifarişin bizə çatması üçün aşağıdakı düymə ilə onu WhatsApp-da göndərin."}</p>${wa?`<a class="wabtn" href="${wa}" target="_blank" rel="noopener">Sifarişi WhatsApp-da göndər</a>`:""}${sent?(me?`<p class="tag">Sifarişin statusunu profilinizdə izləyə bilərsiniz.</p><button class="lnk" id="toOrders">Sifarişlərimə bax</button>`:`<p class="tag">Profil yaradın: növbəti sifarişdə məlumatlarınız avtomatik dolacaq, sifarişləri izləyə biləcəksiniz.</p><button class="lnk" id="toReg">Profil yarat</button>`):""}</div>`;
   $("#df").innerHTML=`<button class="btn" id="again">Alış-verişə davam et</button>`;
  }
  if(e.target.id=="again"){step="cart";close();upd()}
@@ -619,7 +621,7 @@ function renderProf(){
   B.innerHTML=orders.length?orders.map(o=>{const d=o.data||{},dt=new Date(o.tarix);return `<div class="ord"><div class="top"><b>${esc(o.no)}</b><span class="badge ${ST_CLASS(o.status)}">${esc(o.status)}</span></div>
    <span class="tag" style="font-size:13px">${isNaN(dt)?"":dt.toLocaleDateString("az-AZ")+" "+dt.toLocaleTimeString("az-AZ",{hour:"2-digit",minute:"2-digit"})} · ${esc(d.sheher||"")}</span>
    <ul>${(d.mehsullar||[]).map(i=>`<li>${esc(i.ad)} ${esc(i.hecm)}${i.reng?" ("+esc(i.reng)+")":""}${i.kod?" kod "+esc(i.kod):""} × ${i.say}</li>`).join("")}</ul>
-   <div class="top"><b>${fmt(+o.cem||0)}</b><button class="ghost" data-reorder="${esc(o.no)}">Təkrar sifariş</button></div></div>`}).join(""):`<div class="empty">Hələ sifarişiniz yoxdur.</div>`;
+   ${(d.qeyd||"").startsWith(feeNote)?feeNotice:""}<div class="top"><b>${fmt(+o.cem||0)}</b><button class="ghost" data-reorder="${esc(o.no)}">Təkrar sifariş</button></div></div>`}).join(""):`<div class="empty">Hələ sifarişiniz yoxdur.</div>`;
  }
 }
 $("#ptabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;pview=b.dataset.tab;if(pview=="orders")orders=null;renderProf()});
@@ -653,7 +655,7 @@ function addFromHash(){
   const [id,szi,coli,say,kod]=part.split(".");const p=P.find(x=>x.id==+id),sz=+szi,q=Math.max(1,Math.min(999,+say||1));
   const t=kod?decodeURIComponent(kod).slice(0,30):"";
   if(!p||!p.sz[sz]||(p.tint&&!t))continue;
-  const col=p.cols.includes(+coli)?+coli:(p.cols[0]??-1);
+  const col=t?-1:p.cols.includes(+coli)?+coli:(p.cols[0]??-1);
   addLine(p,sz,col,q,t);n++;
  }
  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){location.hash=""}
@@ -672,7 +674,11 @@ function calc(){
 document.querySelectorAll("#kalkulyator input,#kalkulyator select").forEach(i=>i.addEventListener("input",calc));
 render();upd();calc();
 // Shareable links open a palette without changing the shopping cart.
-const sharedTone={"#reng-poliplus":13,"#reng-poliakril":20}[location.hash];
+const sharedTone={
+ "#reng-ultra":9,"#reng-polilux":10,"#reng-emerald":11,"#reng-polisutut":12,"#reng-poliplus":13,
+ "#reng-poliplastic":16,"#reng-politavan":17,"#reng-diamond":18,"#reng-polisilan":19,
+ "#reng-poliakril":20,"#reng-politexture":23
+}[location.hash];
 if(sharedTone){
  const card=$('.card[data-id="'+sharedTone+'"]');
  card.scrollIntoView({block:"center"});

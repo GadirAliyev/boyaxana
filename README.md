@@ -13,9 +13,9 @@ Polistar boyalarının onlayn satışı: kataloq (39 məhsul), rəng və həcm s
 
 ## Su əsaslı boya üçün rəng seçimi
 
-[PoliPlus](https://boyaxana.az/#reng-poliplus) və [PoliAkril](https://boyaxana.az/#reng-poliakril) kartlarında ağ, 12 açıq və 12 tünd ton, həmçinin kataloq kodu ilə seçim var. Nümunələr təxminidir. B və C baza qiymətləri mövcud kataloqdan götürülür. Operator dəqiq tonu, bazanı və tonlama qiymətini təsdiqləyir.
+İnteryer və fasad bölmələrində 11 boyanın hər birində ağ, 12 açıq və 12 tünd çalar, eləcə də kataloq kodu seçilə bilər. Məsələn, [Ultra](https://boyaxana.az/#reng-ultra), [PoliPlastic](https://boyaxana.az/#reng-poliplastic), [PoliPlus](https://boyaxana.az/#reng-poliplus) və [PoliAkril](https://boyaxana.az/#reng-poliakril) üçün palitra birbaşa açılır. Ayrıca satılan B və C bazalarında yalnız aid olduqları çalar qrupu açılır.
 
-Yalnız ağ rəngi olan kartlarda rəngli alternativə keçid ayrıca təsdiqlənir. Sifarişdə nümunənin adı `reng`, alıcının yazdığı kod `kod` sahəsində saxlanır. Palitra, səbət və təkrar sifarişi `node web-chat/test-colors.cjs` ilə yoxlamaq olar.
+Seçim məhsulu, qabı və onun kataloq qiymətini saxlayır. Nümunələr təxminidir. Tünd çalar üçün «+ tonlama haqqı» göstərilir. Operator məbləği müştəri ilə razılaşdırır. Bu haqq ilkin məbləğə daxil edilmir. Sifarişdə çaların adı və ya kodla seçim zamanı ton qrupu `reng`, alıcının yazdığı kod `kod` sahəsində saxlanır. Palitranı, səbəti və təkrar sifarişi `node web-chat/test-colors.cjs` ilə yoxlamaq olar.
 
 ## AI məsləhətçi
 
