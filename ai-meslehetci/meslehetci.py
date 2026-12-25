@@ -14,7 +14,7 @@ import sys
 
 from hesablamalar import boya_hesabla, en_ucuz_qablar, mehsul_tap, mehsul_tovsiye_et, sebete_elave_linki
 
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
 
 SISTEM_TELIMATI = """Sən Boyaxana onlayn boya mağazasının məsləhətçisisən (boyaxana.az, Polistar boyaları).
 Müştəri ilə qısa, səmimi və Azərbaycan dilində danış.

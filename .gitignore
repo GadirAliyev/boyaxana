@@ -5,3 +5,5 @@ node_modules/
 hostinq-php/data/*.csv
 hostinq-php/data/ip_*
 __pycache__/
+venv/
+.venv/

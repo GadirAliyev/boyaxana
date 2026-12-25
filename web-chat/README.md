@@ -54,3 +54,13 @@ Testlərdə Gemini cavabları və brauzer elementləri təqlid olunur. Real sifa
 - Canlı rejimdə son dörd sual-cavab cütü cari mesajla birlikdə Gemini-yə ötürülür. Şəxsi məlumat daxil etməyin. Səhifə yenilənəndə brauzerdə söhbət silinir.
 - Məhsul qiymətinə çatdırılma daxil deyil. Tonlama kodunun kataloqda mövcudluğunu satıcı ilə dəqiqləşdirin.
 - Server bir prosesdə IP üzrə dəqiqədə 8, ümumi 40 sorğu qəbul edir. Hər sorğu bir neçə model çağırışı edə bilər. İctimai istifadədən əvvəl provayderdə xərcləri, kvotanı, trafik limitlərini və məxfilik bildirişini yoxlayın.
+
+## Operatora ötürmə (Telegram)
+
+Müştəri operator istəyəndə, şikayət, qaytarma və ya sifariş statusu haqqında yazanda çat nömrəsini soruşur, sonra nömrəni və son mesajları Telegram-a göndərir. Nömrə Gemini-yə ötürülmür. Telegram mesajı qəbul etməsə, çat bunu müştəriyə açıq deyir.
+
+Render → boyaxana-chat → Environment bölməsində `TELEGRAM_TOKEN` və `TELEGRAM_CHAT_ID` əlavə edin (`boyana-order` Worker-indəki dəyərlərlə eyni), sonra yenidən deploy edin.
+
+## Pilotun ölçülməsi
+
+`python web-chat/eval_suallar.py https://boyaxana-chat.onrender.com` 20 sual göndərir və düzgün cavab faizini göstərir. Uğur meyarı 90%-dir. İlk nəticəni baseline kimi qeyd edin və hər dəyişiklikdən sonra müqayisə edin.

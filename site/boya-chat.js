@@ -72,7 +72,7 @@ async function init(){
  $('#status').textContent=live?'':'Demo · Hazır nümunələr';
  if(live&&!catalog)log.querySelector('p').textContent='Salam! Hazırda daxili divar boyasını hesablaya bilirəm.';
  if(!live)log.querySelector('p').textContent='Salam! Boya hesablamasını görmək üçün nümunələrdən birini seçin.';
- $('footer').textContent=live?'Mesajlar Gemini-yə göndərilir. Şəxsi məlumat yazmayın.':(fail?'Serverə qoşulmaq olmadı. Səhifəni yeniləyib təkrar sınayın.':'Sərbəst yazışma üçün Gemini bağlantısı lazımdır.');
+ $('footer').textContent=live?'Mesajlar Gemini-yə göndərilir. Operator üçün “operator” yazın.':(fail?'Serverə qoşulmaq olmadı. Səhifəni yeniləyib təkrar sınayın.':'Sərbəst yazışma üçün Gemini bağlantısı lazımdır.');
  form.hidden=!live;
  for(const [title,q,a] of (live&&!catalog?examples.slice(0,1):examples)){
   const btn=document.createElement('button');btn.textContent=title;

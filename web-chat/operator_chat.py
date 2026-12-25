@@ -1,0 +1,83 @@
+"""Çatdan operatora ötürmə: müştərinin nömrəsi və mesajı Telegram-a göndərilir.
+
+Bu hissədə AI yoxdur: istək açar sözlərlə tanınır, nömrə Gemini-yə ötürülmür.
+Telegram mesajı qəbul etməyibsə, müştəriyə "ötürüldü" deyilmir.
+"""
+import json
+import os
+import re
+import urllib.request
+
+ASCII = str.maketrans("əƏıİşŞçÇğĞöÖüÜ", "eEiIsScCgGoOuU")
+ASK = "Sizi operatora ötürüm. Telefon nömrənizi yazın, məsələn, 050 123 45 67. Nömrə yalnız operatora göndərilir."
+BAD_PHONE = "Nömrə tam deyil. Zəhmət olmasa belə yazın: 050 123 45 67."
+SENT = "Mesajınız operatora ötürüldü. Yazdığınız nömrə ilə sizinlə əlaqə saxlayacaq."
+FAILED = "Mesajı operatora ötürə bilmədim. Saytın aşağısındakı əlaqə məlumatları ilə bizə yazın."
+
+# (+994 | 994 | 0) + 9 rəqəm; aralarında boşluq, tire və mötərizə ola bilər.
+PHONE = re.compile(r"(?<!\d)(?:\+?994|0)(?:[\s()-]*\d){9}(?!\d)")
+SEBEBLER = {
+    "Şikayət": r"sikayet",
+    "Qaytarma": r"qaytarmaq iste|geri qaytar",
+    "Sifariş statusu": r"sifaris\w* (?:harada|hardadi|ne vaxt|ne zaman|gelme|gelib|gecik)",
+    "Operator istəyi": r"\boperator|canli (?:insan|adam|destek)|insanla danis|"
+                       r"mene zeng|zeng ed(?:in|erdiniz)|menimle elaqe",
+}
+
+
+def normal(text):
+    return text.translate(ASCII).lower()
+
+
+def sebeb_tap(text):
+    text = normal(text)
+    for ad, sablon in SEBEBLER.items():
+        if re.search(sablon, text):
+            return ad
+    return ""
+
+
+def nomre_tap(text):
+    m = PHONE.search(text)
+    return "+994" + re.sub(r"\D", "", m[0])[-9:] if m else ""
+
+
+def nomresiz(text):
+    """Gemini-yə gedən mətndən telefon nömrəsini çıxarır."""
+    return PHONE.sub("[nömrə]", text)
+
+
+def telegrama_gonder(text):
+    token = os.getenv("TELEGRAM_TOKEN", "").strip()
+    ids = [i.strip() for i in os.getenv("TELEGRAM_CHAT_ID", "").split(",") if i.strip()]
+    ok = False
+    for chat_id in ids if token else []:
+        body = json.dumps({"chat_id": chat_id, "text": text[:3500]}).encode()
+        req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", body,
+                                     {"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=8) as res:
+                ok = json.load(res).get("ok") is True or ok
+        except Exception as error:
+            # Xətanın mətnində token olan ünvan ola bilər: yalnız növünü yazırıq.
+            print("Telegram xətası:", type(error).__name__, flush=True)
+    return ok
+
+
+def operator_cavabi(turns):
+    """Operator lazımdırsa cavab qaytarır, əks halda None (söhbət adi qaydada davam edir)."""
+    message = turns[-1]
+    gozleyir = len(turns) >= 3 and turns[-2] in (ASK, BAD_PHONE)
+    sebeb, nomre = sebeb_tap(message), nomre_tap(message)
+    if not sebeb and not gozleyir:
+        return None
+    if not nomre:
+        if gozleyir and len(re.findall(r"\d", message)) >= 5 and not re.search(r"[^\W\d]{2}", message):
+            return {"answer": BAD_PHONE, "cart": ""}
+        return {"answer": ASK, "cart": ""} if sebeb else None
+    musteri = turns[::2]
+    if not sebeb:
+        sebeb = next((s for s in map(sebeb_tap, reversed(musteri)) if s), "Operator istəyi")
+    text = "\n".join([f"🙋 Çatdan müraciət: {sebeb}", f"📞 {nomre}", "", "Müştərinin mesajları:",
+                      *("• " + t.strip() for t in musteri[-4:])])
+    return {"answer": SENT if telegrama_gonder(text) else FAILED, "cart": ""}

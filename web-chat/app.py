@@ -15,6 +15,7 @@ import meslehetci as M
 import hesablamalar as H
 from shop import (PRODUCTS, TOOLS, INDEX, checked_call, cart_hash, ready_color,
                   PALETTE, TINT_PERCENT, colour_key, painted)
+from operator_chat import operator_cavabi, nomresiz
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 origins = {"https://boyaxana.az", "https://www.boyaxana.az",
@@ -79,7 +80,9 @@ Səbətə əlavə etməyi soruşma, təkrar təsdiq istəmə. Müştəri əlavə
 Rəng kodunu soruşma və uydurma. Müştəri kodu özü yazıbsa, onu olduğu kimi istifadə et.
 Yazmayıbsa, dəqiq tonu operator zəng edəndə müştəri ilə birlikdə seçir. Səbətə yalnız müştəri
 düyməni basanda məhsul düşür. Səbətə əlavə etdiyini və ya sistemi yenilədiyini
-demə. Çatdırılmanı yalnız bu haqda soruşanda izah et. Bakı 5 ₼, Sumqayıt və
+demə. Operatorun əlaqə saxlayacağını vəd etmə. İnsan köməyi lazımdırsa,
+müştəriyə çata 'operator' yazmağı təklif et. Endirim və kampaniya haqqında məlumatın
+yoxdur, bunu açıq de və heç nə uydurma. Çatdırılmanı yalnız bu haqda soruşanda izah et. Bakı 5 ₼, Sumqayıt və
 Abşeron 8 ₼, 100 ₼ və yuxarı sifarişlərdə pulsuzdur.\nKataloq\n""" + INDEX
 
 CODE = re.compile(r"(?<![\w.-])(?:[A-Z] )?\d{4}-[A-Z][A-Z0-9]{0,5}(?![\w-])", re.I)
@@ -329,6 +332,10 @@ def named_pack(turns):
 
 
 def reply(turns):
+    handoff = operator_cavabi(turns)
+    if handoff:
+        return handoff
+    turns = [nomresiz(t) for t in turns]
     shortcut = cart_followup(turns) or named_pack(turns) or dimension_followup(turns)
     if shortcut:
         return shortcut
@@ -338,6 +345,7 @@ def reply(turns):
                     parts=[types.Part.from_text(text=t)]) for i,t in enumerate(turns[:-1])]
     config=types.GenerateContentConfig(
         system_instruction=WEB_PROMPT,
+        temperature=0.2,
         tools=list(TOOLS.values()),
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
     with genai.Client(api_key=key,http_options=types.HttpOptions(timeout=18000)) as client:

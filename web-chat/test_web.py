@@ -4,6 +4,7 @@ from types import SimpleNamespace as Obj
 from fastapi.testclient import TestClient
 from app import app, checked_call
 import app as module
+import operator_chat as op
 class Web(unittest.TestCase):
     def setUp(self):
         self.c=TestClient(app)
@@ -245,4 +246,36 @@ class Web(unittest.TestCase):
                 (dict(uzunluq=5,en=4,hundurluk=2.8,qapi_pencere_sayi=2),"Ultra",78.1),
                 (dict(uzunluq=5,en=4,hundurluk=2.8,qapi_pencere_sayi=2),"PoliPlus C baza",55.99)]:
             self.assertAlmostEqual(checked_call("boya_hesabla",dict(args,mehsul_adi=product))["umumi_qiymet"],price)
+
+class Operator(unittest.TestCase):
+    def setUp(self):
+        self.sent=[]
+        p=patch.object(op,"telegrama_gonder",lambda t:self.sent.append(t) or True)
+        p.start();self.addCleanup(p.stop)
+    def test_flow(self):
+        first="Şikayətim var, canlı operatorla danışmaq istəyirəm"
+        ask=module.reply([first])["answer"]
+        self.assertEqual(ask,op.ASK)
+        self.assertEqual(module.reply([first,ask,"050 123"])["answer"],op.BAD_PHONE)
+        self.assertEqual(self.sent,[])
+        self.assertEqual(module.reply([first,ask,"050 123 45 67"])["answer"],op.SENT)
+        self.assertEqual(len(self.sent),1)
+        self.assertIn("Şikayət",self.sent[0])
+        self.assertIn("+994501234567",self.sent[0])
+    def test_one_message(self):
+        self.assertEqual(module.reply(["Operator mənə zəng etsin +994 (55) 123-45-67"])["answer"],op.SENT)
+        self.assertIn("+994551234567",self.sent[0])
+    def test_never_claims_when_failed(self):
+        with patch.object(op,"telegrama_gonder",lambda t:False):
+            self.assertEqual(module.reply(["operator 0501234567"])["answer"],op.FAILED)
+    def test_not_configured(self):
+        self.doCleanups()
+        with patch.dict("os.environ",{"TELEGRAM_TOKEN":"","TELEGRAM_CHAT_ID":""}):
+            self.assertFalse(op.telegrama_gonder("x"))
+    def test_paint_questions_pass(self):
+        for m in ["80 m² fasad, iki qat ağ","Kod 1015-Y10R","Çatdırılma neçəyədir?","PoliPlus tünd göy 15 L"]:
+            self.assertIsNone(op.operator_cavabi([m]))
+        self.assertIsNone(op.operator_cavabi(["operator",op.ASK,"Lazım deyil, 80 m² fasad hesabla"]))
+    def test_phone_hidden_from_gemini(self):
+        self.assertEqual(op.nomresiz("Nömrəm 050-123-45-67, 80 m² fasad"),"Nömrəm [nömrə], 80 m² fasad")
 if __name__=="__main__":unittest.main()

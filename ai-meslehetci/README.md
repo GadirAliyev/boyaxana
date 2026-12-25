@@ -12,7 +12,7 @@ python meslehetci.py --log               # Gemini-nin hansı funksiyanı çağı
 python meslehetci.py --numune            # API olmadan nümunə hesablama
 python -m unittest -v                    # testlər (API lazım deyil)
 ```
-API açarı: https://aistudio.google.com/apikey · Model: `GEMINI_MODEL` dəyişəni ilə dəyişmək olar (standart `gemini-2.5-flash`).
+API açarı: https://aistudio.google.com/apikey · Model: `GEMINI_MODEL` dəyişəni ilə dəyişmək olar (standart `gemini-3.5-flash`).
 
 ## Necə işləyir
 1. `meslehetci.py` müştərinin mesajını Gemini-yə göndərir.
