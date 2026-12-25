@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / 'ai-meslehetci'))
 os.environ.setdefault("GEMINI_MODEL", "gemini-3.5-flash-lite")
 import meslehetci as M
 import hesablamalar as H
-from shop import PRODUCTS, TOOLS, INDEX, checked_call, cart_hash, ready_color, PALETTE
+from shop import PRODUCTS, TOOLS, INDEX, checked_call, cart_hash, ready_color, PALETTE, TINT_PERCENT
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 origins = {"https://boyaxana.az", "https://www.boyaxana.az",
@@ -70,6 +70,8 @@ Kataloqda təsdiqi olmayan xüsusiyyət, o cümlədən duzlu dəniz havasına da
 Döşəmə sahəsini fasad hesabına yazma. Tavan üçün uzunluq və eni vurmaq kifayətdir.
 dosheme_sahesi yalnız otağın və ya mənzilin döşəməsidir. Səthi yer ilə bildir.
 Sərfiyyat, qiymət, mövcudluq və rəng uydurma. Hesabı həmişə alət aparır.
+Tonlama haqqı olan qiyməti əvvəl boyanın qiyməti, sonra + tonlama haqqı (10%),
+sonda = yekun məbləğ şəklində göstər. Yekunu təkrarlama.
 Alət xəta qaytarsa çatışmayan məlumatı soruş, məhsulu və rəngi özbaşına dəyişmə.
 Səbətə əlavə etməyi soruşma, təkrar təsdiq istəmə. Müştəri əlavə etmək istəyirsə
 əvvəlki təklifdəki səbət düyməsini göstər.
@@ -112,6 +114,17 @@ def valid_code(code, message):
     return code
 
 
+def chat_price(total_cents, fee_cents):
+    def money(cents):
+        return f"{cents // 100},{cents % 100:02d} ₼"
+
+    if fee_cents <= 0:
+        return money(total_cents)
+    return (f"{money(total_cents - fee_cents)} boya\n"
+            f"+ {money(fee_cents)} tonlama ({TINT_PERCENT}%)\n"
+            f"= {money(total_cents)}")
+
+
 def offer(product, litres, packs, message, code="", coats=None, turns=None, reng="", estimate=False, geometry=None):
     m = PRODUCTS[product]
     tint = m["tonlanir"]
@@ -122,8 +135,7 @@ def offer(product, litres, packs, message, code="", coats=None, turns=None, reng
         code = valid_code(codes[0] if len(codes) == 1 else code, message)
     else:
         code = ""
-    price = sum(q["cem"] for q in packs)
-    amount = f"{price:.2f}".replace(".", ",")
+    total_cents = sum(round(q["cem"] * 100) for q in packs)
     title = product + (" · " + color if color else "")
     if code:
         title += " · " + code
@@ -131,11 +143,9 @@ def offer(product, litres, packs, message, code="", coats=None, turns=None, reng
     if coats:
         summary += f" · {coats} qat"
     sizes = " + ".join(f'{q["say"]} × {q["hecm"].replace(".", ",")}' for q in reversed(packs))
-    lines = [title, summary, sizes, f"{amount} ₼"] if summary else [title, sizes, f"{amount} ₼"]
     original = sum(round(m["qablar"][q["olcu_indeksi"]]["qiymet"] * 100) * q["say"] for q in packs)
-    fee = round(price * 100) - original
-    if fee > 0:
-        lines.append(f"Tonlama daxil (10%) · {fee / 100:.2f} ₼".replace(".", ","))
+    lines = [title, summary, sizes] if summary else [title, sizes]
+    lines.append(chat_price(total_cents, total_cents - original))
     if geometry and geometry.get("perimetr"):
         length, height, openings, area = (local_number(geometry[k]) for k in
             ("perimetr", "hundurluk", "acilis_sahesi_m2", "sahe_m2"))
@@ -146,7 +156,7 @@ def offer(product, litres, packs, message, code="", coats=None, turns=None, reng
     if estimate:
         lines.append(f"Təxmini sərfiyyat {H.STANDART_SERFIYYAT} m²/L götürülüb.")
     if re.search(r"çatdır|catdir|dostavka", message, re.I):
-        if price >= 100:
+        if total_cents >= 10000:
             lines.append("Çatdırılma pulsuzdur.")
         elif re.search(r"sumqayıt|sumqayit|abşeron|abseron", message, re.I):
             lines.append("Sumqayıt və Abşerona çatdırılma 8 ₼.")
@@ -219,8 +229,8 @@ def cart_followup(turns):
 def pack_options(data):
     lines = [data["mehsul"], "Sərfiyyatı mağaza ilə dəqiqləşdirin. Hansı qabı istəyirsiniz?"]
     for pack in data["secimler"]:
-        price = f'{pack["qiymet"]:.2f}'.replace(".", ",")
-        lines.append(pack["hecm"].replace(".", ",") + " — " + price + " ₼")
+        price = chat_price(round(pack["qiymet"] * 100), round(pack.get("tonlama", 0) * 100))
+        lines.append(pack["hecm"].replace(".", ",") + " — " + price)
     return {"answer":"\n".join(lines), "cart":""}
 
 

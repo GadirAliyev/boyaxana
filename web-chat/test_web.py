@@ -209,9 +209,22 @@ class Web(unittest.TestCase):
             self.assertEqual(out["cart"],link)
             self.assertEqual(module.cart_followup(["bir qab",out["answer"],"bəli"])["cart"],link)
             self.assertIn(f"{value:.2f}".replace(".",","),out["answer"])
-            self.assertEqual("Tonlama daxil" in out["answer"],value in (25.85,16.5))
+            self.assertEqual("tonlama (10%)" in out["answer"],value in (25.85,16.5))
         q=checked_call("boya_hesabla",dict(mehsul_adi="Ultra",reng="Bordo",sahe_m2=80))
         self.assertEqual(q["umumi_qiymet"],round(sum(module.PRODUCTS["Ultra"]["qablar"][x["olcu_indeksi"]]["qiymet"]*x["say"] for x in q["qablar"])*1.1,2))
+
+    def test_chat_price_breakdown(self):
+        for count, expected in [
+            (1, "86,00 ₼ boya\n+ 8,60 ₼ tonlama (10%)\n= 94,60 ₼"),
+            (2, "172,00 ₼ boya\n+ 17,20 ₼ tonlama (10%)\n= 189,20 ₼"),
+        ]:
+            q = checked_call("qab_sec", dict(mehsul_adi="PoliPlus", hecm="15 L",
+                                            say=count, reng="tünd göy"))
+            out = module.offer("PoliPlus", None, q["qablar"], "15 L", reng=q["reng"])
+            self.assertEqual(out["answer"], f"PoliPlus · Tünd göy\n{count} × 15 L\n{expected}")
+            self.assertEqual(module.cart_followup(["15 L", out["answer"], "əlavə et"])["cart"],
+                             out["cart"])
+        self.assertEqual(module.chat_price(8600, 0), "86,00 ₼")
 
     def test_price(self):
         for args, product, price in [(dict(dosheme_sahesi=120),"PoliPlus B baza",291.2),
