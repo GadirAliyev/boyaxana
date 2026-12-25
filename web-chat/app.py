@@ -13,7 +13,8 @@ sys.path.insert(0, str(ROOT / 'ai-meslehetci'))
 os.environ.setdefault("GEMINI_MODEL", "gemini-3.5-flash-lite")
 import meslehetci as M
 import hesablamalar as H
-from shop import PRODUCTS, TOOLS, INDEX, checked_call, cart_hash, ready_color, PALETTE, TINT_PERCENT
+from shop import (PRODUCTS, TOOLS, INDEX, checked_call, cart_hash, ready_color,
+                  PALETTE, TINT_PERCENT, colour_key, painted)
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 origins = {"https://boyaxana.az", "https://www.boyaxana.az",
@@ -279,8 +280,56 @@ def dimension_followup(turns):
                  coats=data["qat_sayi"], geometry=data)
 
 
+def terms(names):
+    labels = {colour_key(name): name for name in names}
+    pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, sorted(labels, key=len, reverse=True))) + r")\b")
+    return lambda text: [labels[match] for match in pattern.findall(text)]
+
+
+paint_names = terms(m["ad"] for m in PRODUCTS.values() if painted(m))
+shade_names = terms((*PALETTE, "Ağ"))
+PACK = re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(litr|lt|l|kq|kg)(?:lik|liq|luq|luk)?\b")
+COUNT = re.compile(r"\b(\d{1,3})\s*(?:qab|dene|eded|vedre)\b")
+
+
+def named_pack(turns):
+    """Quote an unambiguous named swatch and pack directly, including size-only replies."""
+    text = colour_key(turns[-1])
+    names, shades = paint_names(text), shade_names(text)
+    sizes = PACK.findall(text)
+    if not names and not shades and len(turns) >= 3 and len(sizes) == 1:
+        previous = colour_key(turns[-3])
+        if PACK.search(previous) or CODE.search(previous) or "baza" in previous:
+            return None
+        names, shades = paint_names(previous), shade_names(previous)
+    if len(names) != 1 or len(shades) != 1 or len(sizes) > 1 or CODE.search(text):
+        return None
+    # Leave comparisons, area estimates, codes and ambiguous quantities to the dialogue.
+    rest = COUNT.sub(" ", PACK.sub(" ", text))
+    if re.search(r"\d|baza|muqayise|yoxsa|deyil|ferq|kifayet|catarmi|nece qat|nece litr|nece qab", rest):
+        return None
+    name, shade = names[0], shades[0]
+    if not sizes:
+        other = rest.replace(colour_key(name), "").replace(colour_key(shade), "")
+        greetings = {"salam", "mene", "lazimdi", "lazimdir", "isteyirem", "rengde", "rengli", "boya"}
+        if COUNT.search(text) or set(re.findall(r"\w+", other)) - greetings:
+            return None
+        choices = ", ".join(p["hecm"].replace(".", ",") for p in PRODUCTS[name]["qablar"])
+        return {"answer":f"{name} · {shade}\nHansı qabı istəyirsiniz? {choices}", "cart":""}
+    counts = COUNT.findall(text)
+    if len(counts) > 1 or re.search(r"\b(iki|uc|dord|bes|alti|yeddi|sekkiz|doqquz|on)\b", rest):
+        return None
+    size, unit = sizes[0]
+    pack = size + (" kq" if unit in ("kg", "kq") else " L")
+    data = checked_call("qab_sec", dict(mehsul_adi=name, reng=shade, hecm=pack,
+                                        say=int(counts[0]) if counts else 1))
+    if data.get("qablar"):
+        return offer(name, None, data["qablar"], turns[-1], reng=shade)
+    return None
+
+
 def reply(turns):
-    shortcut = cart_followup(turns) or dimension_followup(turns)
+    shortcut = cart_followup(turns) or named_pack(turns) or dimension_followup(turns)
     if shortcut:
         return shortcut
     from google import genai

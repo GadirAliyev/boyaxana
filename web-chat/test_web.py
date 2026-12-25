@@ -226,6 +226,20 @@ class Web(unittest.TestCase):
                              out["cart"])
         self.assertEqual(module.chat_price(8600, 0), "86,00 ₼")
 
+    def test_named_pack_chat(self):
+        expected = "PoliPlus · Tünd göy\n1 × 15 L\n86,00 ₼ boya\n+ 8,60 ₼ tonlama (10%)\n= 94,60 ₼"
+        direct = module.reply(["1 qab 15 litr tünd göy PoliPlus neçəyədir?"])
+        self.assertEqual(direct, {"answer":expected, "cart":"add=13.2.25.1"})
+        first = "salam , mene tund goy poliplus"
+        question = module.reply([first])
+        self.assertIn("15 L", question["answer"])
+        self.assertEqual(module.reply([first,question["answer"],"tek 1 dene 15lt lazimdi"]),direct)
+        self.assertIn("= 51,70 ₼", module.reply(["2 qab Ultra qırmızı 2,5 L"])["answer"])
+        self.assertIn("= 42,79 ₼", module.reply(["PoliPlus tünd göy 10 kq"])["answer"])
+        for message in ["PoliPlus tünd göy 15 L yoxsa 2,5 L", "Ultra qırmızı 15 L 80 m²",
+                        "PoliPlus C baza tünd göy 15 L", "Qırmızı Ultra 2.5 L və PoliPlus 15 L"]:
+            self.assertIsNone(module.named_pack([message]))
+
     def test_price(self):
         for args, product, price in [(dict(dosheme_sahesi=120),"PoliPlus B baza",291.2),
                 (dict(uzunluq=5,en=4,hundurluk=2.8,qapi_pencere_sayi=2),"Ultra",78.1),
