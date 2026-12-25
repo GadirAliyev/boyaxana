@@ -98,7 +98,7 @@ async function send(q){
   const seq=[...turns.slice(-8),q],out=await request('chat',{turns:seq});
   if(!out.answer)throw Error();
   bubble(out.answer);turns=[...seq,out.answer];
-  if(out.cart&&/^add=\d+\.\d+\.[0-6]\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?(?:,\d+\.\d+\.[0-6]\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?)*$/.test(out.cart)){
+  if(out.cart&&/^add=\d+\.\d+\.(?:[0-9]|[12][0-9]|30)\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?(?:,\d+\.\d+\.(?:[0-9]|[12][0-9]|30)\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?)*$/.test(out.cart)){
    const btn=document.createElement('button');btn.className='cart';btn.textContent='Səbətə əlavə et';
    btn.onclick=()=>{btn.disabled=true;btn.textContent='Səbətə göndərildi';show(false);location.hash=out.cart};
    log.append(btn)

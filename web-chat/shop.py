@@ -10,6 +10,38 @@ PRODUCTS = {m["ad"]: m for m in MEHSULLAR}
 COLORS = ("Ağ", "Qara", "Yaşıl", "Mavi", "Sarı", "Qırmızı", "Boz")
 INDEX = "\n".join(f'{KATEQORIYALAR[m["kateqoriya"]]} | {m["ad"]} | {m["tesvir"]}'
                   for m in MEHSULLAR)
+# Indices 7–30 follow the swatches in site/index.html. Keep 0–6 for ready paints.
+LIGHT = ("Fil sümüyü", "Krem", "Açıq bej", "Qum", "Şaftalı", "Pudra", "Açıq boz", "Duman",
+         "Açıq mavi", "Lavanda", "Nanə", "Açıq yaşıl")
+DARK = ("Antrasit", "Tünd boz", "Qəhvəyi", "Terrakota", "Bordo", "Qırmızı", "Tünd göy",
+        "Mavi", "Petrol", "Tünd yaşıl", "Zeytun", "Oxra")
+PALETTE = LIGHT + DARK
+TINT_PERCENT = 10
+
+
+def colour_key(label):
+    return label.translate(str.maketrans("əƏıİşŞçÇğĞöÖüÜ", "eEiIsScCgGoOuU")).strip().lower()
+
+
+SWATCHES = {colour_key(label): label for label in PALETTE}
+
+
+def painted(m):
+    return m["kateqoriya"] in ("int", "ext") and not m["tonlanir"]
+
+
+def priced(m, color):
+    # Never mutate the source catalogue or reprice a previously calculated pack.
+    if m["id"] not in (15, 22) and not (painted(m) and color in DARK):
+        return m
+    packs = []
+    for pack in m["qablar"]:
+        cents = round(pack["qiymet"] * 100)
+        fee = (cents * TINT_PERCENT + 50) // 100
+        packs.append(dict(pack, qiymet=(cents + fee) / 100, tonlama=fee / 100))
+    return dict(m, qablar=packs, tonlama_faizi=TINT_PERCENT)
+
+
 ALIASES = {"hamam":"nəm", "mətbəx":"nəm", "nəm otaq":"nəm", "nem":"nəm",
            "xarici":"fasad", "eksteryer":"fasad", "bayır":"fasad", "interyer":"daxili"}
 DEFAULTS = {"astar":"Premier Astar", "fasad macunu":"Exterior akril macun",
@@ -17,9 +49,13 @@ DEFAULTS = {"astar":"Premier Astar", "fasad macunu":"Exterior akril macun",
             "vernik":"Yat Vernik", "sellülozik":"Sellülozik Boya", "yapışqan":"PoliTutgal"}
 
 
-def mehsul_melumati(mehsul_adi: str) -> dict:
+def mehsul_melumati(mehsul_adi: str, reng: str = "") -> dict:
     """Seçilmiş məhsulun təsviri, mövcud rəngləri, qabları və qiymətləri."""
-    return PRODUCTS[mehsul_adi].copy()
+    m = PRODUCTS[mehsul_adi]
+    info = priced(m, ready_color(m, reng) if reng else "").copy()
+    if painted(m):
+        info.update(rengler=["Ağ", *PALETTE], tund_tonlar=list(DARK), tund_ton_faizi=TINT_PERCENT)
+    return info
 
 
 def mehsul_tovsiye_et(yer: str, reng: str = "", budce: str = "orta") -> dict:
@@ -29,17 +65,28 @@ def mehsul_tovsiye_et(yer: str, reng: str = "", budce: str = "orta") -> dict:
     if yer in DEFAULTS:
         name = DEFAULTS[yer]
     elif yer in H.TOVSIYE_CEDVELI:
-        if yer in ("tavan", "nəm") and H.reng_bazasi(reng) != "ağ":
+        if colour_key(reng) in SWATCHES:
+            name = H.TOVSIYE_CEDVELI[yer].get(budce, H.TOVSIYE_CEDVELI[yer]["orta"])
+        elif yer in ("tavan", "nəm") and H.reng_bazasi(reng) != "ağ":
             return {"xeta":"Bu səth üçün rəngli bazanı mağaza ilə dəqiqləşdirin."}
-        name = H.mehsul_tovsiye_et(yer, reng, budce)["mehsul"]
+        else:
+            name = H.mehsul_tovsiye_et(yer, reng, budce)["mehsul"]
     else:
         return {"xeta":"Hansı səth üçün olduğunu dəqiqləşdirin."}
-    return dict(mehsul_melumati(name), mehsul=name, reng=ready_color(PRODUCTS[name], reng))
+    color = ready_color(PRODUCTS[name], reng)
+    return dict(mehsul_melumati(name, color), mehsul=name, reng=color)
 
 
 def ready_color(m, reng):
     if m["tonlanir"]:
         return ""
+    if painted(m) and reng:
+        key = colour_key(reng)
+        if key in SWATCHES:
+            return SWATCHES[key]
+        if key == "ag":
+            return "Ağ"
+        raise ValueError("Palitradan çalar seçin. " + ", ".join(PALETTE))
     choices = m["rengler"]
     if not reng:
         if len(choices) > 1:
@@ -54,12 +101,14 @@ def ready_color(m, reng):
 def qab_sec(mehsul_adi: str, hecm: str, say: int = 1, reng: str = "") -> dict:
     """Alıcının seçdiyi konkret qab, məsələn 10 kq və ya 2.5 L. Sərfiyyat hesablamır."""
     m = PRODUCTS[mehsul_adi]
+    color = ready_color(m, reng)
+    m = priced(m, color)
     size = hecm.replace(",", ".").replace(" ", "").lower()
     for i, q in enumerate(m["qablar"]):
         if size == q["hecm"].replace(" ", "").lower():
             pack = dict(q, olcu_indeksi=i, say=int(say), cem=round(say*q["qiymet"], 2))
             return dict(mehsul=mehsul_adi, qablar=[pack], umumi_qiymet=pack["cem"],
-                        reng=ready_color(m, reng))
+                        reng=color)
     return {"xeta":"Bu qab yoxdur.", "secimler":m["qablar"]}
 
 
@@ -83,6 +132,7 @@ def boya_hesabla(mehsul_adi: str, sahe_m2: float = 0, yer: str = "", reng: str =
             or (mehsul_adi == "PoliTavan" and yer != "tavan")):
         return {"xeta":"Bu məhsul verilən səthə uyğun deyil."}
     color = ready_color(m, reng)
+    m = priced(m, color)
     rate = m["serfiyyat_m2_litr"]
     # Use the existing water-based estimate only for tint bases and ceiling paint.
     if not rate and not (m["tonlanir"] or mehsul_adi == "PoliTavan"):
@@ -149,6 +199,9 @@ def checked_call(name, args):
 
 
 def cart_hash(m, packs, color, code):
-    index = COLORS.index(color) if color else 0
+    if painted(m) and color in PALETTE:
+        index = len(COLORS) + PALETTE.index(color)
+    else:
+        index = COLORS.index(color) if color else 0
     suffix = "." + quote(code, safe="") if code else ""
     return "add=" + ",".join(f'{m["id"]}.{q["olcu_indeksi"]}.{index}.{q["say"]}{suffix}' for q in packs)

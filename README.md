@@ -15,7 +15,9 @@ Polistar boyalarının onlayn satışı: kataloq (39 məhsul), rəng və həcm s
 
 İnteryer və fasad bölmələrində 11 boyanın hər birində ağ, 12 açıq və 12 tünd çalar, eləcə də kataloq kodu seçilə bilər. Məsələn, [Ultra](https://boyaxana.az/#reng-ultra), [PoliPlastic](https://boyaxana.az/#reng-poliplastic), [PoliPlus](https://boyaxana.az/#reng-poliplus) və [PoliAkril](https://boyaxana.az/#reng-poliakril) üçün palitra birbaşa açılır. Ayrıca satılan B və C bazalarında yalnız aid olduqları çalar qrupu açılır.
 
-Seçim məhsulu, qabı və onun kataloq qiymətini saxlayır. Nümunələr təxminidir. Tünd çalar üçün «+ tonlama haqqı» göstərilir. Operator məbləği müştəri ilə razılaşdırır. Bu haqq ilkin məbləğə daxil edilmir. Sifarişdə çaların adı və ya kodla seçim zamanı ton qrupu `reng`, alıcının yazdığı kod `kod` sahəsində saxlanır. Palitranı, səbəti və təkrar sifarişi `node web-chat/test-colors.cjs` ilə yoxlamaq olar.
+Seçim məhsulu və qabı saxlayır. Nümunələr təxminidir. Siçanı çaların üzərinə gətirdikdə və ya klaviatura ilə fokusladıqda qiymət fərqi və yekun qiymət görünür. Tünd çalarlarda və C bazasında hər qab üçün 10% tonlama haqqı qəpiyə yuvarlaqlaşdırılır. Səbətdə, çatda və sifarişdə qiymətə bu haqq bir dəfə daxildir. Ağ, açıq tonlar və sintetik boyalar üçün əlavə hesablanmır.
+
+Çatın səbət keçidlərində 0–6 hazır rəngləri, 7–18 açıq, 19–30 tünd palitra çalarlarını göstərir. Palitranın sırası və faiz `site/index.html` və `web-chat/shop.py` fayllarında eyni olmalıdır. Testlər üçün `node web-chat/test-colors.cjs` və `python web-chat/test_web.py` işlədin.
 
 ## AI məsləhətçi
 

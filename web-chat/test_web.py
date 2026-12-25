@@ -123,7 +123,7 @@ class Web(unittest.TestCase):
 
     def test_surface_areas(self):
         self.assertEqual(self.c.get("/api/status").json()["catalog_size"], 39)
-        self.assertEqual(checked_call("mehsul_tovsiye_et",{"yer":"xarici","reng":"tünd yaşıl"})["mehsul"], "PoliAkril C baza")
+        self.assertEqual(checked_call("mehsul_tovsiye_et",{"yer":"xarici","reng":"tünd yaşıl"})["mehsul"], "PoliAkril")
         self.assertEqual(checked_call("mehsul_tovsiye_et",{"yer":"hamam"})["mehsul"], "PoliSutut")
         for name, args, area, price in [
             ("PoliTavan",dict(uzunluq=5,en=4),20,15.4),
@@ -154,17 +154,23 @@ class Web(unittest.TestCase):
         html=(module.ROOT/"site/index.html").read_text(encoding="utf8")
         rows=json.JSONDecoder().raw_decode(html.split("const P=")[1])[0]
         colors=json.JSONDecoder().raw_decode(html.split("const COLORS=")[1])[0]
+        light=json.JSONDecoder().raw_decode(html.split("const tones = {")[1].split("B:")[1])[0]
+        dark=json.JSONDecoder().raw_decode(html.split("const tones = {")[1].split("C:")[1])[0]
+        self.assertEqual([s[0] for s in light+dark],list(module.PALETTE))
         self.assertEqual(len(rows),len(module.PRODUCTS))
         for row in rows:
             m=checked_call("mehsul_melumati",{"mehsul_adi":row["n"]})
             self.assertEqual((m["id"],m["tonlanir"]),(row["id"],row["tint"]))
-            self.assertEqual(m["rengler"],[colors[i][0] for i in row["cols"]])
+            shades = [colors[i][0] for i in row["cols"]]
+            if row["c"] in ("int", "ext") and not row["tint"]:
+                shades.extend(module.PALETTE)
+            self.assertEqual(m["rengler"],shades)
             self.assertEqual(len(row["sz"]),len(m["qablar"]))
             for col in row["cols"] or [0]:
                 color=colors[col][0] if row["cols"] else ""
                 for i,(size,price) in enumerate(row["sz"]):
                     q=checked_call("qab_sec", dict(mehsul_adi=row["n"],hecm=size,reng=color,say=2))
-                    self.assertAlmostEqual(q["umumi_qiymet"],price*2)
+                    self.assertAlmostEqual(q["umumi_qiymet"],price*2*(1.1 if row["id"] in (15,22) else 1))
                     out=module.offer(row["n"],None,q["qablar"],"2 qab",reng=color)
                     self.assertEqual(out["cart"],f'add={m["id"]}.{i}.{col}.2'+(".RENG-SECILECEK" if row["tint"] else ""))
                     self.assertEqual(module.cart_followup(["2 qab",out["answer"],"əlavə et"])["cart"],out["cart"])
@@ -189,9 +195,27 @@ class Web(unittest.TestCase):
         self.assertIn("10 m²/L",out["answer"])
         out=send("boya_hesabla",mehsul_adi="Parlaq Boya",sahe_m2=12,reng="qara")
         self.assertEqual(out["cart"],"add=1.0.1.2,1.1.1.1")
+    def test_tint_surcharge(self):
+        for name, shade, value, link in [
+            ("Ultra", "qirmizi",25.85,"add=9.0.24.1"),
+            ("PoliPlus","tünd göy",16.5,"add=13.0.25.1"),
+            ("Ultra","Qəhvəyi",25.85,"add=9.0.21.1"),
+            ("Ultra","Krem",23.50,"add=9.0.8.1"),
+            ("Ultra","Ağ",23.50,"add=9.0.0.1"),
+            ("Parlaq Boya","Mavi",25.00,"add=1.1.3.1")]:
+            q = checked_call("qab_sec",dict(mehsul_adi=name,hecm="2.5 L",reng=shade))
+            self.assertEqual(q["umumi_qiymet"],value)
+            out = module.offer(name,None,q["qablar"],"bir qab",reng=q["reng"])
+            self.assertEqual(out["cart"],link)
+            self.assertEqual(module.cart_followup(["bir qab",out["answer"],"bəli"])["cart"],link)
+            self.assertIn(f"{value:.2f}".replace(".",","),out["answer"])
+            self.assertEqual("Tonlama daxil" in out["answer"],value in (25.85,16.5))
+        q=checked_call("boya_hesabla",dict(mehsul_adi="Ultra",reng="Bordo",sahe_m2=80))
+        self.assertEqual(q["umumi_qiymet"],round(sum(module.PRODUCTS["Ultra"]["qablar"][x["olcu_indeksi"]]["qiymet"]*x["say"] for x in q["qablar"])*1.1,2))
+
     def test_price(self):
         for args, product, price in [(dict(dosheme_sahesi=120),"PoliPlus B baza",291.2),
                 (dict(uzunluq=5,en=4,hundurluk=2.8,qapi_pencere_sayi=2),"Ultra",78.1),
-                (dict(uzunluq=5,en=4,hundurluk=2.8,qapi_pencere_sayi=2),"PoliPlus C baza",50.9)]:
+                (dict(uzunluq=5,en=4,hundurluk=2.8,qapi_pencere_sayi=2),"PoliPlus C baza",55.99)]:
             self.assertAlmostEqual(checked_call("boya_hesabla",dict(args,mehsul_adi=product))["umumi_qiymet"],price)
 if __name__=="__main__":unittest.main()

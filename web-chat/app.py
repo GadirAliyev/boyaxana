@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / 'ai-meslehetci'))
 os.environ.setdefault("GEMINI_MODEL", "gemini-3.5-flash-lite")
 import meslehetci as M
 import hesablamalar as H
-from shop import PRODUCTS, TOOLS, INDEX, checked_call, cart_hash, ready_color
+from shop import PRODUCTS, TOOLS, INDEX, checked_call, cart_hash, ready_color, PALETTE
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 origins = {"https://boyaxana.az", "https://www.boyaxana.az",
@@ -52,7 +52,11 @@ Məhsulun xüsusiyyətləri, mövcud rəng və qiymətlər üçün mehsul_meluma
 Konkret qab və say üçün qab_sec, sahəyə görə hesab üçün boya_hesabla çağır.
 Məhsulun tam adını, səthi və rəngi Azərbaycan əlifbasında ötür.
 Hazır rənglərdən müştərinin seçdiyini ötür. Rəngsiz məhsula ağ rəng yazma.
-Tonlamada açıq ton üçün B, tünd üçün C baza seç. Adi divar, tavan və fasad
+Su əsaslı boyanın palitrasında bu çalarlar var: """ + ", ".join(PALETTE) + """.
+Adı çəkilən boyanı saxla, rəngi hesab və məlumat alətinə ötür. Palitradakı çalar üçün
+başqa bazaya keçmə. Tünd ton və C baza üçün 10% tonlama alətin qiymətinə daxildir,
+ikinci dəfə əlavə etmə. Palitradan kənar kodla açıq ton üçün B, tünd üçün C baza seç.
+Adi divar, tavan və fasad
 üçün rəng yoxdursa ağ, büdcə orta, hündürlük 2,7 m, qat sayı 2, astarda 1 götür.
 sahe_m2 hazır boyanacaq sahədir. Divar və fasadda perimetr və hündürlük məlumdursa
 dərhal boya_hesabla çağır. perimetr və hundurluk ver, sahe_m2 və digər ölçüləri vermə.
@@ -128,6 +132,10 @@ def offer(product, litres, packs, message, code="", coats=None, turns=None, reng
         summary += f" · {coats} qat"
     sizes = " + ".join(f'{q["say"]} × {q["hecm"].replace(".", ",")}' for q in reversed(packs))
     lines = [title, summary, sizes, f"{amount} ₼"] if summary else [title, sizes, f"{amount} ₼"]
+    original = sum(round(m["qablar"][q["olcu_indeksi"]]["qiymet"] * 100) * q["say"] for q in packs)
+    fee = round(price * 100) - original
+    if fee > 0:
+        lines.append(f"Tonlama daxil (10%) · {fee / 100:.2f} ₼".replace(".", ","))
     if geometry and geometry.get("perimetr"):
         length, height, openings, area = (local_number(geometry[k]) for k in
             ("perimetr", "hundurluk", "acilis_sahesi_m2", "sahe_m2"))
@@ -295,6 +303,8 @@ def reply(turns):
                     for k in ("sahe_m2", "dosheme_sahesi", "uzunluq", "en"):
                         args.pop(k, None)
                     args.update(dims)
+                if call.name in ("boya_hesabla", "qab_sec") and selected and args.get("mehsul_adi") == selected and not args.get("reng") and color:
+                    args["reng"] = color
                 data = checked_call(call.name, args)
                 if call.name == "mehsul_tovsiye_et" and "mehsul" in data:
                     selected = data["mehsul"]
