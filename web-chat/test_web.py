@@ -222,7 +222,7 @@ class Web(unittest.TestCase):
             q = checked_call("qab_sec", dict(mehsul_adi="PoliPlus", hecm="15 L",
                                             say=count, reng="tünd göy"))
             out = module.offer("PoliPlus", None, q["qablar"], "15 L", reng=q["reng"])
-            self.assertEqual(out["answer"], f"PoliPlus · Tünd göy\n{count} × 15 L\n{expected}")
+            self.assertEqual(out["answer"], f"PoliPlus · Tünd göy\n{count} × 15 L\n{expected}\n\n{module.DARK_QUESTION}")
             self.assertEqual(module.cart_followup(["15 L", out["answer"], "əlavə et"])["cart"],
                              out["cart"])
         self.assertEqual(module.chat_price(8600, 0), "86,00 ₼")
@@ -230,16 +230,46 @@ class Web(unittest.TestCase):
     def test_named_pack_chat(self):
         expected = "PoliPlus · Tünd göy\n1 × 15 L\n86,00 ₼ boya\n+ 8,60 ₼ tonlama (10%)\n= 94,60 ₼"
         direct = module.reply(["1 qab 15 litr tünd göy PoliPlus neçəyədir?"])
-        self.assertEqual(direct, {"answer":expected, "cart":"add=13.2.25.1"})
+        self.assertEqual(direct, {"answer":expected+"\n\n"+module.DARK_QUESTION,
+                                  "cart":"add=13.2.25.1", "can_change_shade":True})
         first = "salam , mene tund goy poliplus"
         question = module.reply([first])
         self.assertIn("15 L", question["answer"])
+        self.assertIn("10%", question["answer"])
         self.assertEqual(module.reply([first,question["answer"],"tek 1 dene 15lt lazimdi"]),direct)
         self.assertIn("= 51,70 ₼", module.reply(["2 qab Ultra qırmızı 2,5 L"])["answer"])
         self.assertIn("= 42,79 ₼", module.reply(["PoliPlus tünd göy 10 kq"])["answer"])
         for message in ["PoliPlus tünd göy 15 L yoxsa 2,5 L", "Ultra qırmızı 15 L 80 m²",
                         "PoliPlus C baza tünd göy 15 L", "Qırmızı Ultra 2.5 L və PoliPlus 15 L"]:
             self.assertIsNone(module.named_pack([message]))
+
+    def test_dark_choices(self):
+        first = "2 qab 15 L tünd göy PoliPlus"
+        quote = module.reply([first])
+        turns = [first, quote["answer"]]
+        self.assertIn("10% tonlama haqqı yekuna daxildir", quote["answer"])
+        self.assertIn("sifariş vermək istəyirsiniz, yoxsa ağ və ya başqa rəng", quote["answer"])
+        self.assertEqual(module.reply(turns+["bəli"])["cart"], "add=13.2.25.2")
+        for message in ["Ağ seç", "ag olsun", "Yox, ağ rəng istəyirəm"]:
+            white = module.reply(turns+[message])
+            self.assertEqual(white, {"answer":"PoliPlus · Ağ\n2 × 15 L\n172,00 ₼","cart":"add=13.2.0.2"})
+        menu = module.reply(turns+["Başqa rəng"])
+        self.assertFalse(menu["cart"])
+        self.assertEqual(sum(menu["palette"].values(), []), ["Ağ", *module.PALETTE])
+        for shade in module.PALETTE:
+            new = module.reply(turns+["Başqa rəng",menu["answer"],shade])
+            self.assertEqual(new, module.reply([f"2 qab 15 L {shade} PoliPlus"]))
+        self.assertIsNone(module.cart_followup(turns+["ağ yoxsa krem?"]))
+
+    def test_change_shade_preserves_multiple_packs(self):
+        data = checked_call("boya_hesabla",dict(mehsul_adi="PoliPlus",reng="Tünd göy",sahe_m2=75.6))
+        quote = module.offer("PoliPlus",16.6,data["qablar"],"75,6 m²",reng=data["reng"])
+        white = module.reply(["75,6 m²",quote["answer"],"ağ"])
+        self.assertEqual(white["cart"],quote["cart"].replace(".25.",".0."))
+        self.assertNotIn("tonlama",white["answer"])
+        custom = checked_call("qab_sec",dict(mehsul_adi="PoliPlus C baza",hecm="15 L"))
+        out = module.offer("PoliPlus C baza",None,custom["qablar"],"1015-Y10R")
+        self.assertEqual(module.reply(["1015-Y10R",out["answer"],"Ağ seç"])["cart"],"add=13.2.0.1")
 
     def test_price(self):
         for args, product, price in [(dict(dosheme_sahesi=120),"PoliPlus B baza",291.2),

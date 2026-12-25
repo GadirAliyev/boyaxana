@@ -14,7 +14,7 @@ os.environ.setdefault("GEMINI_MODEL", "gemini-3.5-flash-lite")
 import meslehetci as M
 import hesablamalar as H
 from shop import (PRODUCTS, TOOLS, INDEX, checked_call, cart_hash, ready_color,
-                  PALETTE, TINT_PERCENT, colour_key, painted)
+                  PALETTE, LIGHT, DARK, TINT_PERCENT, colour_key, painted)
 import operator_chat
 from operator_chat import operator_cavabi, nomresiz
 
@@ -120,7 +120,9 @@ Sərfiyyat, qiymət, mövcudluq və rəng uydurma. Hesabı həmişə alət apar�
 Tonlama haqqı olan qiyməti əvvəl boyanın qiyməti, sonra + tonlama haqqı (10%),
 sonda = yekun məbləğ şəklində göstər. Yekunu təkrarlama.
 Alət xəta qaytarsa çatışmayan məlumatı soruş, məhsulu və rəngi özbaşına dəyişmə.
-Səbətə əlavə etməyi soruşma, təkrar təsdiq istəmə. Müştəri əlavə etmək istəyirsə
+Tünd ton seçiləndə 10% tonlama haqqını bildir. Qiymət təklifində sayt özü
+həmin rənglə sifariş, ağ və ya başqa rəng seçməyi təklif edir. Rəng dəyişəndə
+məhsulu, qab ölçüsünü və sayı saxla. Təkrar təsdiq istəmə. Müştəri əlavə etmək istəyirsə
 əvvəlki təklifdəki səbət düyməsini göstər.
 Rəng kodunu soruşma və uydurma. Müştəri kodu özü yazıbsa, onu olduğu kimi istifadə et.
 Yazmayıbsa, dəqiq tonu operator zəng edəndə müştəri ilə birlikdə seçir. Səbətə yalnız müştəri
@@ -175,6 +177,12 @@ def chat_price(total_cents, fee_cents):
             f"= {money(total_cents)}")
 
 
+DARK_QUESTION = (f"Tünd rəng üçün {TINT_PERCENT}% tonlama haqqı yekuna daxildir. "
+                 "Bu rəngdə sifariş vermək istəyirsiniz, yoxsa ağ və ya başqa rəng seçək?")
+SHADE_MENU = (f"Hansı rəngi istəyirsiniz? Ağ və açıq tonlar üçün əlavə haqq yoxdur. "
+              f"Tünd tonlara {TINT_PERCENT}% əlavə olunur.")
+
+
 def offer(product, litres, packs, message, code="", coats=None, turns=None, reng="", estimate=False, geometry=None):
     m = PRODUCTS[product]
     tint = m["tonlanir"]
@@ -218,7 +226,19 @@ def offer(product, litres, packs, message, code="", coats=None, turns=None, reng
         code = placeholder_code(turns or [message], reng)
         lines.append("Dəqiq tonu operator zəng edəndə birlikdə seçəcəksiniz.")
     cart = cart_hash(m, packs, color, code)
+    if total_cents > original:
+        lines.extend(["", DARK_QUESTION])
+        return {"answer": "\n".join(lines), "cart": cart, "can_change_shade": True}
     return {"answer": "\n".join(lines), "cart": cart}
+
+
+def requested_shade(message):
+    text = colour_key(message).strip(" .!,?")
+    text = re.sub(r"^(?:yox|xeyr|onda|beli)[, ]+", "", text)
+    text = re.sub(r"(?: reng(?:i|de)?)? (?:sec|olsun|isteyirem|edin|verin|secek)$", "", text)
+    if text in ("basqa", "basqa reng", "diger reng", "basqa ton", "basqa calar"):
+        return "menu"
+    return SHADE_LABELS.get(text.removesuffix(" reng"))
 
 
 def cart_followup(turns):
@@ -226,6 +246,8 @@ def cart_followup(turns):
     if len(turns) < 3:
         return None
     previous, message = turns[-2].replace("**", ""), turns[-1].strip()
+    if previous == SHADE_MENU and len(turns) >= 5:
+        previous = turns[-4]
     # One redundant prompt may already be on screen during migration.
     if len(turns) >= 5 and ADD.fullmatch(message) and "bir daha təsdiq" in previous.lower():
         previous = turns[-4].replace("**", "")
@@ -246,13 +268,22 @@ def cart_followup(turns):
         return {"answer":m["ad"] + " · Ağ",
                 "cart":cart_hash(m, H.en_ucuz_qablar(m, litres), "Ağ", "")}
     tint = m["tonlanir"]
-    if not ADD.fullmatch(message) and not (tint and CODE.fullmatch(message)):
+    shade = requested_shade(message) if painted(m) or tint else None
+    if not shade and not ADD.fullmatch(message) and not (tint and CODE.fullmatch(message)):
         return None
     # Rebuild only catalogue packs already shown, preserving explicit quantities and colours.
     if lines and lines[0].startswith("Təxminən "):
         lines.pop(0)
     if not lines or len(lines[0].split(" + ")) > len(m["qablar"]):
         return None
+    if shade:
+        # A named swatch or white replaces a custom B/C base and its old code.
+        product = re.sub(r" [BC] baza$", "", product)
+        m = PRODUCTS.get(product)
+        if not m or not painted(m):
+            return None
+        tint = False
+        label = shade if shade != "menu" else "Ağ"
     packs = []
     for part in lines[0].split(" + "):
         match = re.fullmatch(r"([1-9]\d{0,2}) × ([\d,]+ (?:L|kq))", part)
@@ -265,6 +296,11 @@ def cart_followup(turns):
         packs.extend(choice["qablar"])
         if not tint:
             label = choice["reng"]
+    if shade == "menu":
+        return {"answer": SHADE_MENU, "cart": "", "palette": {
+            "Ağ və açıq tonlar": ["Ağ", *LIGHT], f"Tünd tonlar (+{TINT_PERCENT}%)": list(DARK)}}
+    if shade:
+        return offer(product, None, list(reversed(packs)), message, reng=label)
     code = ""
     if tint:
         code = valid_code(message if CODE.fullmatch(message) else label, " ".join(turns[::2]))
@@ -337,6 +373,7 @@ def terms(names):
 
 paint_names = terms(m["ad"] for m in PRODUCTS.values() if painted(m))
 shade_names = terms((*PALETTE, "Ağ"))
+SHADE_LABELS = {colour_key(shade): shade for shade in (*PALETTE, "Ağ")}
 PACK = re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(litr|lt|l|kq|kg)(?:lik|liq|luq|luk)?\b")
 COUNT = re.compile(r"\b(\d{1,3})\s*(?:qab|dene|eded|vedre)\b")
 
@@ -364,7 +401,8 @@ def named_pack(turns):
         if COUNT.search(text) or set(re.findall(r"\w+", other)) - greetings:
             return None
         choices = ", ".join(p["hecm"].replace(".", ",") for p in PRODUCTS[name]["qablar"])
-        return {"answer":f"{name} · {shade}\nHansı qabı istəyirsiniz? {choices}", "cart":""}
+        notice = f"Tünd rənglərə {TINT_PERCENT}% əlavə olunur.\n" if shade in DARK else ""
+        return {"answer":f"{name} · {shade}\n{notice}Hansı qabı istəyirsiniz? {choices}", "cart":""}
     counts = COUNT.findall(text)
     if len(counts) > 1 or re.search(r"\b(iki|uc|dord|bes|alti|yeddi|sekkiz|doqquz|on)\b", rest):
         return None

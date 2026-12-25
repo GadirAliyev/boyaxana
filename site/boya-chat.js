@@ -36,7 +36,12 @@ form button:disabled{cursor:wait}
  @keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}
 }
 form button,.cart{background:var(--yellow);padding:10px 14px;border-radius:14px}
-.cart{margin:0 0 13px}footer{padding:10px 16px;color:#485472;font-size:12px}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:13px}
+.actions button,.actions select{font:650 14px/1.35 system-ui,sans-serif;padding:11px 10px;border-radius:14px}
+.actions button:not(.cart),.actions select{background:white;color:var(--navy);border:1px solid #cad2f7}
+.actions button:not(.cart):hover{background:#e4eaff}
+.actions select{width:100%}
+footer{padding:10px 16px;color:#485472;font-size:12px}
 </style>
 <button id="launch" aria-expanded="false" aria-controls="panel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14a4 4 0 0 1-4 4H9l-5 4V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4z" stroke="#ffdb41" stroke-width="2"/><path d="M8 9h8M8 13h5" stroke="white" stroke-width="2"/></svg>AI məsləhətçi</button>
 <section id="panel" role="region" aria-label="Boya məsləhətçisi" hidden>
@@ -80,6 +85,31 @@ async function init(){
   choices.append(btn)
  }
 }
+let lastActions;
+function showActions(out){
+ const row=document.createElement('div');row.className='actions';
+ if(out.cart&&/^add=\d+\.\d+\.(?:[0-9]|[12][0-9]|30)\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?(?:,\d+\.\d+\.(?:[0-9]|[12][0-9]|30)\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?)*$/.test(out.cart)){
+  const btn=document.createElement('button');btn.className='cart';btn.textContent='Səbətə əlavə et';
+  btn.onclick=()=>{if(busy)return;btn.disabled=true;btn.textContent='Səbətə göndərildi';show(false);location.hash=out.cart};
+  row.append(btn);
+  if(out.can_change_shade)for(const label of ['Ağ seç','Başqa rəng']){
+   const option=document.createElement('button');option.textContent=label;
+   option.onclick=()=>send(label);row.append(option);
+  }
+ }else if(out.palette){
+  const menu=document.createElement('select');menu.setAttribute('aria-label','Rəng seç');
+  const hint=document.createElement('option');hint.textContent='Rəng seç';hint.value='';hint.disabled=true;hint.selected=true;menu.append(hint);
+  for(const [label,shades] of Object.entries(out.palette)){
+   const group=document.createElement('optgroup');group.label=label;
+   for(const shade of shades){
+    const option=document.createElement('option');option.textContent=shade;option.value=shade;group.append(option);
+   }
+   menu.append(group);
+  }
+  menu.onchange=()=>{send(menu.value);menu.value=''};row.append(menu);
+ }else return;
+ lastActions=row;log.append(row);
+}
 async function send(q){
  if(!live||busy||!q)return;
  const submit=form.querySelector('button');
@@ -97,12 +127,9 @@ async function send(q){
  try{
   const seq=[...turns.slice(-8),q],out=await request('chat',{turns:seq});
   if(!out.answer)throw Error();
+  lastActions?.remove();
   bubble(out.answer);turns=[...seq,out.answer];
-  if(out.cart&&/^add=\d+\.\d+\.(?:[0-9]|[12][0-9]|30)\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?(?:,\d+\.\d+\.(?:[0-9]|[12][0-9]|30)\.\d+(?:\.(?:[a-zA-Z0-9-]|%20)+)?)*$/.test(out.cart)){
-   const btn=document.createElement('button');btn.className='cart';btn.textContent='Səbətə əlavə et';
-   btn.onclick=()=>{btn.disabled=true;btn.textContent='Səbətə göndərildi';show(false);location.hash=out.cart};
-   log.append(btn)
-  }
+  showActions(out);
  }catch(e){
   bubble(e.message==='429'?'Bir dəqiqə sonra yenidən cəhd edin.':'Cavab alınmadı. Yenidən cəhd edin.');
   if(!input.value) input.value=q;
