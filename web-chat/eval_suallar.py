@@ -7,6 +7,7 @@ Uğur meyarı: ən azı 90% (20 sualdan 18-i). Serverin limitinə görə təxmin
 Heç bir sualda telefon nömrəsi yoxdur, ona görə Telegram-a mesaj getmir.
 """
 import json
+import re
 import sys
 import time
 import urllib.request
@@ -38,7 +39,7 @@ SUALLAR = [
 
 
 def duzdur(cavab, olmali, olmamali):
-    c = cavab.lower()
+    c = re.sub(r"(\d)\.(\d)", r"\1,\2", cavab.lower())      # 18.40 və 18,40 eyni qiymətdir
     return bool(c) and all(s.lower() in c for s in olmali) and not any(s.lower() in c for s in olmamali)
 
 
