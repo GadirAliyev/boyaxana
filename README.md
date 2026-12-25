@@ -11,6 +11,12 @@ Polistar boyalarının onlayn satışı: kataloq (39 məhsul), rəng və həcm s
 | `ai-meslehetci/` | Python | AI Boya Məsləhətçisi (Gemini API) — bax `ai-meslehetci/README.md` |
 | `hostinq-php/` | — | Adi PHP hostinq üçün alternativ (hazırda istifadə olunmur) |
 
+## Su əsaslı boya üçün rəng seçimi
+
+[PoliPlus](https://boyaxana.az/#reng-poliplus) və [PoliAkril](https://boyaxana.az/#reng-poliakril) kartlarında ağ, 12 açıq və 12 tünd ton, həmçinin kataloq kodu ilə seçim var. Nümunələr təxminidir. B və C baza qiymətləri mövcud kataloqdan götürülür. Operator dəqiq tonu, bazanı və tonlama qiymətini təsdiqləyir.
+
+Yalnız ağ rəngi olan kartlarda rəngli alternativə keçid ayrıca təsdiqlənir. Sifarişdə nümunənin adı `reng`, alıcının yazdığı kod `kod` sahəsində saxlanır. Palitra, səbət və təkrar sifarişi `node web-chat/test-colors.cjs` ilə yoxlamaq olar.
+
 ## AI məsləhətçi
 
 Sağ altdakı **AI məsləhətçi** düyməsi və ya `/#meslehetci` keçidi çatı açır. Statik saytda `CHAT_API` boş olduqda altı hazır nümunə göstərilir. Canlı söhbət üçün [serveri Render-də qurun](https://render.com/deploy?repo=https://github.com/GadirAliyev/boyaxana), sonra onun açıq ünvanını `site/config.js` faylında `CHAT_API` sahəsinə yazıb saytı yenidən yerləşdirin. Gemini açarı yalnız serverdə saxlanılır.
