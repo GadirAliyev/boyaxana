@@ -85,6 +85,42 @@ class Web(unittest.TestCase):
         quote = checked_call("boya_hesabla", dict(mehsul_adi="PoliPlus",uzunluq=8,en=6))
         result = module.offer("PoliPlus",16.6,quote["qablar"],"Bakıya çatdırılma ilə?")
         self.assertIn("5 ₼", result["answer"])
+    def test_perimeter_followup(self):
+        context = ["bag evi ucun fasad deniz qiragi boya",
+                   "Bağ eviniz üçün PoliAkril fasad boyasını təklif edirəm."]
+        for question in ["hundurluk 6 metr perimtere 120 m",
+                         "hündürlük 6 metr perimetr 120 m",
+                         "perimetri 120 m, hündürlüyü 6 m",
+                         "6 metr hündürlük və 120 m perimetr"]:
+            with self.subTest(question=question):
+                reply = module.reply(context + [question])
+                self.assertIn("120 m × 6 m = 720 m²", reply["answer"])
+                self.assertIn("çıxılmayıb", reply["answer"])
+                self.assertIn("158,4 L", reply["answer"])
+                self.assertIn("690,10 ₼", reply["answer"])
+                self.assertEqual(reply["cart"], "add=20.0.0.1,20.1.0.22")
+                self.assertEqual(module.reply(context+[question,reply["answer"],"bəli"])["cart"],reply["cart"])
+        self.assertEqual(module.measurements("hündürlük 6,5m perimetr 120m")["hundurluk"],6.5)
+        for question in ["perimetr 120 m", "hündürlük 6 m perimetr 120 m²",
+                         "hündürlük 6 m perimetr 120 m, 1 qat", "hündürlük 6 sm perimetr 120 m"]:
+            self.assertIsNone(module.measurements(question))
+        for prior in ["PoliAkril B baza", "PoliAkril, yoxsa Polisilan?", "PoliAkril, 1 qat"]:
+            self.assertIsNone(module.dimension_followup([context[0],prior,"hundurluk 6 metr perimetr 120 m"]))
+
+    def test_perimeter_area(self):
+        args=dict(mehsul_adi="PoliAkril", perimetr=120, hundurluk=6)
+        q=checked_call("boya_hesabla",dict(args,acilis_sahesi_m2=20))
+        self.assertEqual((q["sahe_m2"], q["lazim_olan_litr"]), (700,154))
+        answer=module.offer(q["mehsul"],154,q["qablar"],"",geometry=q)["answer"]
+        self.assertIn("120 m × 6 m − 20 m² = 700 m²",answer)
+        wall=checked_call("boya_hesabla",dict(mehsul_adi="PoliPlus", perimetr=18,hundurluk=2.8))
+        self.assertEqual(wall["sahe_m2"],50.4)
+        self.assertIn("hündürlüyü",checked_call("boya_hesabla",dict(mehsul_adi="PoliAkril",perimetr=120))["xeta"])
+        for invalid in [dict(acilis_sahesi_m2=720),dict(acilis_sahesi_m2=-5),dict(hundurluk=-6),
+                        dict(sahe_m2=720),dict(en=4,uzunluq=5),dict(perimetr=0),dict(perimetr=float("inf")),
+                        dict(mehsul_adi="PoliTavan"),dict(perimetr=500)]:
+            self.assertIn("xeta",checked_call("boya_hesabla",dict(args,**invalid)))
+
     def test_surface_areas(self):
         self.assertEqual(self.c.get("/api/status").json()["catalog_size"], 39)
         self.assertEqual(checked_call("mehsul_tovsiye_et",{"yer":"xarici","reng":"tünd yaşıl"})["mehsul"], "PoliAkril C baza")

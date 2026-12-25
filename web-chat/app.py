@@ -54,7 +54,15 @@ Məhsulun tam adını, səthi və rəngi Azərbaycan əlifbasında ötür.
 Hazır rənglərdən müştərinin seçdiyini ötür. Rəngsiz məhsula ağ rəng yazma.
 Tonlamada açıq ton üçün B, tünd üçün C baza seç. Adi divar, tavan və fasad
 üçün rəng yoxdursa ağ, büdcə orta, hündürlük 2,7 m, qat sayı 2, astarda 1 götür.
-sahe_m2 birbaşa örtüləcək sahədir. Fasad üçün xalis xarici sahəni götür.
+sahe_m2 hazır boyanacaq sahədir. Divar və fasadda perimetr və hündürlük məlumdursa
+dərhal boya_hesabla çağır. perimetr və hundurluk ver, sahe_m2 və digər ölçüləri vermə.
+Məsələn, "hundurluk 6 metr perimtere 120 m" üçün hundurluk=6, perimetr=120.
+Ölçülər ayrı mesajlarda da ola bilər. Hər iki ölçü varsa xalis sahəni soruşma.
+Perimetr məlumdursa hündürlüyü təxmin etmə, yalnız çatışmayan ölçünü soruş.
+Qapı və pəncərələrin ümumi m² sahəsi verilibsə acilis_sahesi_m2 ilə ötür.
+Açılışların ölçüsü yoxdursa onlara görə gözləmə, sahələrini uydurma.
+Əvvəl tövsiyə etdiyin məhsulu və deyilən qat sayını saxla.
+Kataloqda təsdiqi olmayan xüsusiyyət, o cümlədən duzlu dəniz havasına davamlılıq vəd etmə.
 Döşəmə sahəsini fasad hesabına yazma. Tavan üçün uzunluq və eni vurmaq kifayətdir.
 dosheme_sahesi yalnız otağın və ya mənzilin döşəməsidir. Səthi yer ilə bildir.
 Sərfiyyat, qiymət, mövcudluq və rəng uydurma. Hesabı həmişə alət aparır.
@@ -100,7 +108,7 @@ def valid_code(code, message):
     return code
 
 
-def offer(product, litres, packs, message, code="", coats=None, turns=None, reng="", estimate=False):
+def offer(product, litres, packs, message, code="", coats=None, turns=None, reng="", estimate=False, geometry=None):
     m = PRODUCTS[product]
     tint = m["tonlanir"]
     color = ready_color(m, reng)
@@ -120,6 +128,13 @@ def offer(product, litres, packs, message, code="", coats=None, turns=None, reng
         summary += f" · {coats} qat"
     sizes = " + ".join(f'{q["say"]} × {q["hecm"].replace(".", ",")}' for q in reversed(packs))
     lines = [title, summary, sizes, f"{amount} ₼"] if summary else [title, sizes, f"{amount} ₼"]
+    if geometry and geometry.get("perimetr"):
+        length, height, openings, area = (local_number(geometry[k]) for k in
+            ("perimetr", "hundurluk", "acilis_sahesi_m2", "sahe_m2"))
+        if geometry["acilis_sahesi_m2"]:
+            lines.append(f"{length} m × {height} m − {openings} m² = {area} m²")
+        else:
+            lines.append(f"{length} m × {height} m = {area} m² (qapı-pəncərə çıxılmayıb)")
     if estimate:
         lines.append(f"Təxmini sərfiyyat {H.STANDART_SERFIYYAT} m²/L götürülüb.")
     if re.search(r"çatdır|catdir|dostavka", message, re.I):
@@ -201,8 +216,53 @@ def pack_options(data):
     return {"answer":"\n".join(lines), "cart":""}
 
 
+# A short follow-up with just two measurements needs no new model call.
+# Leave other units, colours, coat counts and more complex requests to Gemini.
+LABEL = r"(?P<label>hundurlu(?:k|q|yu|gu|y)|perim(?:etr|ter|tr|eter)(?:i|e|a|iyle)?)"
+METRES = r"(?P<value>\d{1,5}(?:[.,]\d{1,3})?)\s*(?:metr|m)?"
+SEP = r"\s*[:=–-]?\s*"
+MEASURES = [re.compile(pattern) for pattern in (LABEL + SEP + METRES, METRES + SEP + LABEL)]
+
+
+def measurements(message):
+    text = message.translate(ASCII).lower().strip()
+    for pattern in MEASURES:
+        parts = list(pattern.finditer(text))
+        if len(parts) != 2 or re.sub(r"[\s,.;!?]|\bve\b", "", pattern.sub(" ", text)):
+            continue
+        result = {("perimetr" if p["label"].startswith("p") else "hundurluk"):
+                  float(p["value"].replace(",", ".")) for p in parts}
+        if len(result) == 2 and min(result.values()) > 0:
+            return result
+    return None
+
+
+def dimension_followup(turns):
+    if len(turns) < 3:
+        return None
+    dims = measurements(turns[-1])
+    if not dims:
+        return None
+    # Only reuse a single unambiguous, already recommended exterior paint.
+    context = " ".join(turns[-3:-1])
+    if not re.search(r"fasad|xarici|eksteryer", context, re.I):
+        return None
+    if re.search(r"qat|pəncərə|pencere|qap[iı]|m²|m2", " ".join(turns[:-1]), re.I):
+        return None
+    products = [m for m in PRODUCTS.values() if m["kateqoriya"] == "ext"
+                and re.search(r"\b" + re.escape(m["ad"]) + r"\b", turns[-2], re.I)]
+    if len(products) != 1 or products[0]["rengler"] != ["Ağ"] or COLOR.search(turns[-3]):
+        return None
+    name = products[0]["ad"]
+    data = checked_call("boya_hesabla", dict(mehsul_adi=name, yer="fasad", **dims))
+    if not data.get("qablar"):
+        return None
+    return offer(name, data["lazim_olan_litr"], data["qablar"], turns[-1],
+                 coats=data["qat_sayi"], geometry=data)
+
+
 def reply(turns):
-    shortcut = cart_followup(turns)
+    shortcut = cart_followup(turns) or dimension_followup(turns)
     if shortcut:
         return shortcut
     from google import genai
@@ -215,7 +275,10 @@ def reply(turns):
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
     with genai.Client(api_key=key,http_options=types.HttpOptions(timeout=18000)) as client:
         chat=client.chats.create(model=M.MODEL,config=config,history=history)
-        content=turns[-1]
+        content = turns[-1]
+        dims = measurements(content)
+        if dims:
+            content = f"Perimetr {dims['perimetr']:g} m, hündürlük {dims['hundurluk']:g} m. Boyanı hesabla."
         color=""
         selected=""
         for _ in range(M.MAKS_ADDIM):
@@ -228,6 +291,10 @@ def reply(turns):
             content=[]
             for call in result.function_calls[:4]:
                 args = dict(call.args or {})
+                if dims and call.name == "boya_hesabla":
+                    for k in ("sahe_m2", "dosheme_sahesi", "uzunluq", "en"):
+                        args.pop(k, None)
+                    args.update(dims)
                 data = checked_call(call.name, args)
                 if call.name == "mehsul_tovsiye_et" and "mehsul" in data:
                     selected = data["mehsul"]
@@ -242,7 +309,7 @@ def reply(turns):
                     return offer(product, data.get("lazim_olan_litr"), data["qablar"],
                                  turns[-1],
                                  coats=data.get("qat_sayi"), turns=turns, reng=shade,
-                                 estimate=data.get("texmini_norma"))
+                                 estimate=data.get("texmini_norma"), geometry=data)
                 opts=dict(name=call.name,response={'netice':data})
                 if getattr(call,"id",None):
                     opts["id"]=call.id

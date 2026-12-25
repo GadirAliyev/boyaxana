@@ -38,6 +38,7 @@ Testlərdə Gemini cavabları və brauzer elementləri təqlid olunur. Real sifa
 ## Nümunələr
 
 - “Bağ evini boyayıram” → daxili divar və ya fasad olduğunu dəqiqləşdirir.
+- “Fasad, hündürlük 6 m, perimetr 120 m” → 720 m² ümumi sahə. Ağ PoliAkril, iki qat və 10% ehtiyatla 158,4 L, 690,10 ₼.
 - “80 m² fasad, iki qat ağ” → PoliAkril, 17,6 L, 86,60 ₼.
 - “5 × 4 m tavan, iki qat ağ” → PoliTavan, 4,4 L, 15,40 ₼.
 - “12 m² metal qapıya iki qat qara parlaq sintetik boya” → Parlaq Boya, 3,3 L, 44,20 ₼, qara rəng.
@@ -45,7 +46,7 @@ Testlərdə Gemini cavabları və brauzer elementləri təqlid olunur. Real sifa
 
 ## Məhdudiyyətlər
 
-- Fasad və digər səthlər üçün birbaşa boyanacaq sahə lazımdır. Tavan üçün uzunluq × en istifadə olunur. Yalnız otağın divarları üçün döşəmə sahəsindən təxmini hesablama mümkündür.
+- Fasad və divarlar üçün hazır sahə və ya perimetr × hündürlük qəbul olunur. Qapı və pəncərələrin ümumi sahəsi verildikdə çıxılır, əks halda hesab ümumi sahəyə görə aparılır. Tavan üçün uzunluq × en istifadə olunur. Yalnız otağın divarları üçün döşəmə sahəsindən təxmini hesablama mümkündür.
 - Hesaba 10% ehtiyat daxildir. Tonlama bazaları və PoliTavan üçün təxmini 10 m²/L norma cavabda göstərilir. Digər məhsullarda m²/L norması yoxdursa, uyğun qab və qiymətlər göstərilir. Həcm və çəki çevrilməsində su əsaslı boya üçün mövcud 1,4 kq/L təxmini əmsalı işlənir.
 - Yeni serverin `/api/status` cavabında `catalog_size` göstərilir. Köhnə server yenilənənədək canlı çat yalnız daxili divar nümunəsini göstərir.
 

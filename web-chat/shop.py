@@ -65,9 +65,11 @@ def qab_sec(mehsul_adi: str, hecm: str, say: int = 1, reng: str = "") -> dict:
 
 def boya_hesabla(mehsul_adi: str, sahe_m2: float = 0, yer: str = "", reng: str = "",
                  dosheme_sahesi: float = 0, uzunluq: float = 0, en: float = 0,
-                 hundurluk: float = 2.7, qapi_pencere_sayi: int = 0, qat_sayi: int = 2) -> dict:
+                 hundurluk: float = 0, qapi_pencere_sayi: int = 0, qat_sayi: int = 2,
+                 perimetr: float = 0, acilis_sahesi_m2: float = 0) -> dict:
     """sahe_m2 birbaşa boyanacaq sahədir. dosheme_sahesi yalnız mənzilin döşəməsidir.
-    yer: daxili, nəm, fasad, tavan, səth. Fasad üçün yalnız xalis sahe_m2 ver.
+    yer: daxili, nəm, fasad, tavan, səth. Fasad və divar üçün sahe_m2 əvəzinə
+    perimetr və hundurluk (metrlə), varsa acilis_sahesi_m2 (qapı və pəncərələrin ümumi sahəsi) ver.
     Otağın uzunluğu və eni divarlar üçün perimetrə, tavan üçün sahəyə çevrilir.
     """
     m = PRODUCTS[mehsul_adi]
@@ -85,14 +87,27 @@ def boya_hesabla(mehsul_adi: str, sahe_m2: float = 0, yer: str = "", reng: str =
     # Use the existing water-based estimate only for tint bases and ceiling paint.
     if not rate and not (m["tonlanir"] or mehsul_adi == "PoliTavan"):
         return {"mehsul":mehsul_adi, "secimler":m["qablar"], "serfiyyat_yoxdur":True}
-    if sum(map(bool,(sahe_m2, dosheme_sahesi, uzunluq or en))) != 1 or bool(uzunluq) != bool(en):
+    if sum(map(bool,(sahe_m2, dosheme_sahesi, uzunluq or en, perimetr))) != 1 or bool(uzunluq) != bool(en):
         return {"xeta":"Boyanacaq sahəni m² ilə dəqiqləşdirin."}
-    if sahe_m2:
+    if acilis_sahesi_m2 and not perimetr:
+        return {"xeta":"Açılışları yalnız perimetr hesabında ayrıca göstərin."}
+    if perimetr:
+        if yer not in ("fasad", "daxili", "nəm"):
+            return {"xeta":"Perimetr hesabı divar və fasad üçündür."}
+        if hundurluk <= 0:
+            return {"xeta":"Divarın hündürlüyü neçə metrdir?"}
+        gross = round(perimetr * hundurluk, 4)
+        if not 0 <= acilis_sahesi_m2 < gross:
+            return {"xeta":"Qapı-pəncərə sahəsi ümumi sahədən az olmalıdır."}
+        area = round(gross - acilis_sahesi_m2, 4)
+        if area > CAPS["sahe_m2"]:
+            return {"xeta":"Böyük sahə üçün miqdarı mağaza ilə dəqiqləşdirin."}
+    elif sahe_m2:
         area = sahe_m2
     elif yer == "tavan":
         area = dosheme_sahesi or uzunluq * en
     elif yer in ("daxili","nəm") and cat == "int":
-        area = H.divar_sahesi(dosheme_sahesi, uzunluq, en, hundurluk, qapi_pencere_sayi)
+        area = H.divar_sahesi(dosheme_sahesi, uzunluq, en, hundurluk or 2.7, qapi_pencere_sayi)
     else:
         return {"xeta":"Birbaşa örtüləcək səthin sahəsini m² ilə soruşun."}
     rate = rate or H.STANDART_SERFIYYAT
@@ -102,11 +117,13 @@ def boya_hesabla(mehsul_adi: str, sahe_m2: float = 0, yer: str = "", reng: str =
     packs = H.en_ucuz_qablar(m, litres)
     return dict(mehsul=mehsul_adi, reng=color, sahe_m2=area, qat_sayi=int(qat_sayi),
                 lazim_olan_litr=litres, qablar=packs, umumi_qiymet=round(sum(q["cem"] for q in packs),2),
-                texmini_norma=not m["serfiyyat_m2_litr"])
+                texmini_norma=not m["serfiyyat_m2_litr"], perimetr=perimetr,
+                hundurluk=hundurluk, acilis_sahesi_m2=acilis_sahesi_m2)
 
 
 TOOLS = {fn.__name__:fn for fn in (mehsul_tovsiye_et, mehsul_melumati, boya_hesabla, qab_sec)}
-CAPS = dict(sahe_m2=1500, dosheme_sahesi=300, uzunluq=25, en=25, hundurluk=5,
+CAPS = dict(sahe_m2=1500, dosheme_sahesi=300, uzunluq=25, en=25, hundurluk=100,
+            perimetr=1500, acilis_sahesi_m2=1500,
             qapi_pencere_sayi=40, qat_sayi=4, say=999)
 
 
