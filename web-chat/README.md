@@ -53,7 +53,7 @@ Testlərdə Gemini cavabları və brauzer elementləri təqlid olunur. Real sifa
 - Statik saytda altı nümunə əvvəlcədən hesablanıb. Kataloq dəyişəndə nümunələri də yeniləyin.
 - Canlı rejimdə son dörd sual-cavab cütü cari mesajla birlikdə Gemini-yə ötürülür. Şəxsi məlumat daxil etməyin. Səhifə yenilənəndə brauzerdə söhbət silinir.
 - Məhsul qiymətinə çatdırılma daxil deyil. Tonlama kodunun kataloqda mövcudluğunu satıcı ilə dəqiqləşdirin.
-- Server bir prosesdə IP üzrə dəqiqədə 8, ümumi 40 sorğu qəbul edir. Hər sorğu bir neçə model çağırışı edə bilər. İctimai istifadədən əvvəl provayderdə xərcləri, kvotanı, trafik limitlərini və məxfilik bildirişini yoxlayın.
+- Server bir prosesdə IP üzrə dəqiqədə 8, ümumi 40 sorğu qəbul edir. Gündəlik limit bir IP üçün 100, ümumi 1000 mesajdır; operatora bir IP-dən saatda 3 müraciət göndərmək olar. Sayğaclar server yenidən başlayanda sıfırlanır. Boyadan kənar suallara cavab verilmir. Hər sorğu bir neçə model çağırışı edə bilər. İctimai istifadədən əvvəl provayderdə xərcləri, kvotanı, trafik limitlərini və məxfilik bildirişini yoxlayın.
 
 ## Operatora ötürmə (Telegram)
 
@@ -63,4 +63,4 @@ Render → boyaxana-chat → Environment bölməsində `TELEGRAM_TOKEN` və `TEL
 
 ## Pilotun ölçülməsi
 
-`python web-chat/eval_suallar.py https://boyaxana-chat.onrender.com` 20 sual göndərir və düzgün cavab faizini göstərir. Uğur meyarı 90%-dir. İlk nəticəni baseline kimi qeyd edin və hər dəyişiklikdən sonra müqayisə edin.
+`python web-chat/eval_suallar.py https://boyaxana-chat.onrender.com` 25 sual göndərir və düzgün cavab faizini göstərir. Uğur meyarı 90%-dir. İlk nəticəni baseline kimi qeyd edin və hər dəyişiklikdən sonra müqayisə edin.

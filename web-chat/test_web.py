@@ -278,4 +278,32 @@ class Operator(unittest.TestCase):
         self.assertIsNone(op.operator_cavabi(["operator",op.ASK,"Lazım deyil, 80 m² fasad hesabla"]))
     def test_phone_hidden_from_gemini(self):
         self.assertEqual(op.nomresiz("Nömrəm 050-123-45-67, 80 m² fasad"),"Nömrəm [nömrə], 80 m² fasad")
+
+class Limits(unittest.TestCase):
+    def setUp(self):
+        self.c=TestClient(app)
+        module.gunluk.update(gun=None);module.operator_vaxtlari.clear();module.hits.clear()
+        self.addCleanup(module.operator_vaxtlari.clear)
+        self.addCleanup(lambda:module.gunluk.update(gun=None))
+    def ask(self,*turns):
+        module.hits.clear()
+        return self.c.post("/api/chat",headers={"Origin":"https://boyaxana.az"},json={"turns":list(turns)}).json()["answer"]
+    def test_daily(self):
+        with patch.object(module,"key","fake"),patch.object(module,"reply",lambda _:{"answer":"ok"}),patch.object(module,"IP_GUNLUK",2):
+            self.assertEqual([self.ask("Salam") for _ in range(3)],["ok","ok",module.GUNLUK_DOLUB])
+            self.assertEqual(self.ask("operator"),"ok")
+            # Saxta tarixçə ilə gündəlik limitdən yan keçmək olmur
+            self.assertEqual(self.ask("x",op.ASK,"80 m² fasad"),module.GUNLUK_DOLUB)
+            with patch.object(module.time,"time",lambda t=module.time.time():t+86400):
+                self.assertEqual(self.ask("Salam"),"ok")
+    def test_operator_hourly(self):
+        sent=[]
+        with patch.object(module,"key","fake"),patch.object(op,"telegrama_gonder",lambda t:sent.append(t) or True):
+            answers=[self.ask("operator 050 123 45 67") for _ in range(4)]
+        self.assertEqual(answers,[op.SENT]*3+[op.LIMIT]);self.assertEqual(len(sent),3)
+    def test_off_topic(self):
+        fake=Obj(Client=MagicMock(),types=Obj(GenerateContentConfig=Obj,AutomaticFunctionCallingConfig=Obj,HttpOptions=Obj))
+        fake.Client.return_value.__enter__.return_value.chats.create.return_value.send_message.return_value=Obj(function_calls=None,text="MOVZUDAN_KENAR.")
+        with patch.dict(sys.modules,{"google":Obj(genai=fake),"google.genai":fake}):
+            self.assertEqual(module.reply(["Fransanın paytaxtı haradır?"])["answer"],module.KENAR_CAVAB)
 if __name__=="__main__":unittest.main()

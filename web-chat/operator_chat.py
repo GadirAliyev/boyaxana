@@ -15,6 +15,8 @@ SENT = "Mesajınız operatora ötürüldü. Yazdığınız nömrə ilə sizinlə
 FAILED = "Mesajı operatora ötürə bilmədim. Saytın aşağısındakı əlaqə məlumatları ilə bizə yazın."
 
 # (+994 | 994 | 0) + 9 rəqəm; aralarında boşluq, tire və mötərizə ola bilər.
+LIMIT = "Müraciətiniz artıq qəbul olunub. Yenisini bir saatdan sonra göndərə bilərsiniz."
+
 PHONE = re.compile(r"(?<!\d)(?:\+?994|0)(?:[\s()-]*\d){9}(?!\d)")
 SEBEBLER = {
     "Şikayət": r"sikayet",
@@ -62,6 +64,14 @@ def telegrama_gonder(text):
             # Xətanın mətnində token olan ünvan ola bilər: yalnız növünü yazırıq.
             print("Telegram xətası:", type(error).__name__, flush=True)
     return ok
+
+
+def operator_isi(turns):
+    """(Gemini-siz cavablanır?, Telegram-a mesaj gedəcək?)"""
+    sebeb, nomre = sebeb_tap(turns[-1]), nomre_tap(turns[-1])
+    gozleyir = len(turns) >= 3 and turns[-2] in (ASK, BAD_PHONE)
+    gedir = bool(nomre and (sebeb or gozleyir))
+    return bool(sebeb) or gedir, gedir
 
 
 def operator_cavabi(turns):
