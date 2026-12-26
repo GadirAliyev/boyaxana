@@ -1,0 +1,87 @@
+<!doctype html><html lang="az"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boyaxana • Satış paneli</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#173932;font:15px/1.5 system-ui}main,header{max-width:1180px;margin:auto;padding:20px}header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.between{justify-content:space-between}header strong{font-size:23px;letter-spacing:-1px}i{display:inline-block;background:linear-gradient(115deg,#ffac5c 33%,#f46b48 33% 66%,#146958 66%);width:30px;height:28px;vertical-align:middle;border-radius:50% 50% 50% 5px;margin-right:8px}
+button,input,select{font:inherit;border:1px solid #d8dfd9;border-radius:10px;padding:11px 14px;min-width:0;color:inherit;background:white;max-width:100%}input,select{display:block;margin:5px 0;width:100%}button{cursor:pointer;font-weight:600}button:hover{border-color:#168779}button:disabled{opacity:.5;cursor:default}nav button{border:none;background:transparent;padding:9px 12px}.on,.primary{background:#106353;color:white}h1,h2,h3,p{margin:0 0 12px}h1{letter-spacing:-1.4px;font-size:clamp(27px,4vw,40px)}small,label,.muted{font-size:13px;color:#55716b}article,dialog{border:1px solid #dde4db;border-radius:18px;background:white;padding:21px;min-width:0;overflow-wrap:anywhere}dialog{width:min(440px,94vw);color:inherit}dialog::backdrop{background:#08261f91}.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));margin:16px 0}.fields{grid-template-columns:repeat(6,1fr)}.stats{grid-template-columns:repeat(3,1fr)}.stats article:first-child{background:#103e35;color:white}.stats article:first-child small{color:#b8dcd4}b.price{display:block;font-size:27px;letter-spacing:-1px;margin:7px 0}.badge{background:#e0f4e9;color:#156047;padding:5px 10px;border-radius:30px;font-size:12px;font-weight:650}.warn{background:#ffebd9;color:#8c4019}.offer{display:flex;flex-direction:column;border-top:5px solid #dda267}.offer:nth-child(2){border-color:#398780}.offer:nth-child(3){border-color:#7972ba}.offer button{margin-top:auto}.line{padding:12px 0;border-top:1px solid #e3e9e4}.grow{flex:1}footer{margin:30px 0;color:#647970;font-size:13px}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#193830;color:white;padding:12px 20px;border-radius:12px;z-index:10;width:max-content;max-width:90%}[hidden]{display:none!important}input[type=checkbox]{width:auto;display:inline}form>*{margin-bottom:10px}
+@media(max-width:780px){.fields,.stats{grid-template-columns:repeat(2,1fr)}header,main{padding:12px}nav{gap:2px}nav button{font-size:13px;padding:7px}article{padding:15px}.stats b.price{font-size:21px}.row .grow{flex-basis:100%}}
+body{background:#f5f6f3}header,main{padding:16px 18px}header{padding-bottom:0}nav{order:3;width:100%;display:flex;justify-content:space-between;gap:0;border-bottom:1px solid #dae1d9}nav button{font-size:clamp(12px,3.5vw,16px);padding:12px 2px;border-radius:0;border-bottom:3px solid transparent}nav .on{background:none;color:#107260;border-color:#107260}header .badge{background:#ffdfbd;color:#783e21}.hero{position:relative;background:linear-gradient(110deg,#0b423c,#1c7361);color:white;overflow:hidden;border-radius:20px;margin-bottom:14px;padding:24px 22px}.hero h1{max-width:70%;margin:2px 0 0;line-height:1.15;letter-spacing:-.9px}.hero span{font-size:13px;color:#d0ece3}.fan{position:absolute;bottom:-13px;right:68px}.fan em{position:absolute;bottom:0;width:39px;height:108px;box-shadow:0 0 0 2px #fff,0 3px 14px #001a2455;transform-origin:50% 88%;border-radius:5px}.fan:after{content:"";position:absolute;bottom:10px;left:15px;border-radius:50%;background:#264742;width:9px;height:9px}article{box-shadow:0 4px 15px #344a3a06}input,select{font-size:16px;min-height:46px;background:#f7f9f7;color:#163933;padding:10px;width:100%}input[type=checkbox]{min-height:0}label{font-weight:550}h3{margin-bottom:0}.fields{gap:10px 14px}.primary{padding:14px;background:#096655}#calc .primary{flex-grow:1}footer button{margin-top:14px}#offers{scroll-margin:18px}button{touch-action:manipulation}#err{color:#a4371d}#toast{pointer-events:none}dialog{max-height:90dvh}#other article{margin-bottom:12px}#date{font-variant-numeric:tabular-nums}#order label{display:block}
+@media(max-width:600px){.hero{padding:21px 17px}.hero h1{font-size:25px;max-width:62%}.fan{right:56px;transform:scale(.83);bottom:-6px}#calc .primary{width:100%}main,header{padding-left:14px;padding-right:14px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.fields label{min-width:0}.stats{gap:9px}article{border-radius:16px;padding:16px}select{padding-left:7px}nav button{min-height:44px}#other .line{gap:6px}}@media(min-width:850px){nav{order:0;width:55%}.hero{padding:32px}.fan{right:100px;transform:scale(1.25);bottom:-6px}}
+#airow{margin:12px 0 5px}#airow textarea{box-sizing:border-box;resize:vertical;border-radius:12px;border:1px solid #abcac2;padding:12px;font:16px/1.4 system-ui;width:100%;min-width:0;background:#f4faf8;color:inherit}#ask{background:#e3f3eb;color:#0a5b4a;border:0}#notice{display:block}#mode{font-weight:bold;color:#167467}@media(max-width:780px){#ask{width:100%}}
+</style>
+<header><strong><i></i>Boyaxana</strong><nav id="nav"></nav><span class="badge warn">Demo</span></header>
+<main><div class="hero"><span id="date"></span><h1 id="title"></h1><div class="fan" aria-hidden="true"><em style="transform:rotate(-60deg);background:linear-gradient(to top,#fff 24%,#a04a32 24% 52%,#e66d46 52% 76%,#ffb584 76%)"></em><em style="transform:rotate(-30deg);background:linear-gradient(to top,#fff 24%,#bf7e2d 24% 52%,#efa538 52% 76%,#ffdd88 76%)"></em><em style="transform:rotate(0deg);background:linear-gradient(to top,#fff 24%,#238879 24% 52%,#64bfab 52% 76%,#baf2d7 76%)"></em><em style="transform:rotate(30deg);background:linear-gradient(to top,#fff 24%,#5862a4 24% 52%,#959cdc 52% 76%,#dcd5ff 76%)"></em></div></div>
+<section id="sale"><article>
+<div class="row between"><h3>Boya seçimi</h3><small id="mode"></small></div>
+<div class="row" id="airow" hidden><textarea rows="2" aria-label="Boya sorğusu" class="grow" id="prompt" maxlength="450" placeholder="150 m² mənzil, daxili divarlar, iki qat tünd yaşıl, 500 manat"></textarea><button type="button" id="ask" onclick="extract(this)">Gemini ilə doldur</button></div>
+<small id="notice" role="status"></small>
+<form id="calc"><div class="grid fields">
+<label>Səth<select name="surface"><option value="daxili">Daxili divar</option><option>fasad</option><option>tavan</option><option>nəm</option></select></label>
+<label>Ölçü<select name="kind"><option value="floor">Döşəmə</option><option value="wall">Boyanan səth</option></select></label>
+<label>Sahə (m²)<input name="area" type="number" min="1" max="1500" step=".01" value="150" required></label>
+<label>Qat sayı<input name="coats" type="number" min="1" max="4" value="2" required></label>
+<label>Rəng<select id="color" name="color"></select></label>
+<label>Büdcə (₼)<input name="budget" type="number" min="0" step=".01" placeholder="Limitsiz" value="500"></label></div>
+<div class="row between"><small>10% boya ehtiyatı daxildir. Tünd çalar üçün ayrıca 10% tonlama haqqı var.</small><button class="primary">Qiymətləri müqayisə et →</button></div></form></article>
+<div id="offers"></div></section><section id="other"></section>
+<footer>Demo yalnız bu brauzerdə saxlanır. Real sifariş göndərilmir.<br><button onclick="if(window.confirm('Demo satışları və stok dəyişiklikləri silinsin?')){localStorage.removeItem(storeKey);location.reload()}">Demonu sıfırla</button></footer></main>
+<dialog id="confirm"><form id="order"><h2>Sifarişi təsdiqlə</h2><small>Yalnız nümunə məlumatları yazın.</small><div id="details"></div>
+<label>Müştəri<input name="name" required minlength="2" maxlength="60" value="Demo müştəri"></label>
+<label>Telefon<input name="phone" type="tel" required value="050 000 00 00"></label>
+<label>Rəng kodu (varsa)<input name="code" maxlength="32"></label>
+<label id="tint"><input type="checkbox" name="tint"> Müştəri 10% tonlama haqqını qəbul edir.</label><p id="err" role="alert"></p>
+<div class="row between"><button type="button" onclick="$('confirm').close()">Geri</button><button class="primary">Satışı təsdiqlə</button></div></form></dialog>
+<div hidden id="toast" role="status"></div>
+<script src="catalog.js"></script><script src="demo.js"></script><script>
+const $=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),money=n=>(n/100).toFixed(2).replace('.',',')+' ₼'
+let state,Q,chosen,ai=false,tab=0,timer
+const tabs=['Satış','İcmal','Anbar','Müştərilər','Sınaqlar']
+function msg(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4500)}
+function fill(d){for(let [k,v] of Object.entries(d))$('calc').elements[k].value=v;$('offers').innerHTML='';ai=false}
+async function extract(b){
+ const t=$('prompt').value.trim(), note=$('notice')
+ if(!t){note.textContent='Məsələn, 150 m² mənzilin daxili divarlarına iki qat tünd yaşıl boya, büdcə 500 manat.';return}
+ if(/@|(?:[0-9][ ()+-]*){9}/.test(t)){note.textContent='Şəxsi məlumatları silib yenidən yoxlayın.';return}
+ b.disabled=true;b.textContent='Gözləyin…';note.textContent='Gemini sorğunu oxuyur…'
+ $('offers').innerHTML=''; ai=false
+ try{
+  const d=await api('parse',{text:t})
+  if(t!==$('prompt').value.trim()){note.textContent='Mətn dəyişib. Yenidən göndərin.';return}
+  fill(d);ai=true;note.textContent='Forma dolduruldu. Məlumatları yoxlayıb qiymətləri müqayisə edin.'
+ }catch(e){note.textContent=e.name==='Error'?e.message:'Bağlantı alınmadı. Formanı əl ilə doldura bilərsiniz.'}
+ finally{b.disabled=false;b.textContent='Gemini ilə doldur'}
+}
+function packs(p){return Object.entries(p.packs).map(([k,n])=>n+' × '+esc(state.sku[k].split(' · ')[1])).join(' + ')}
+function price(p){return (p.fee?'<small>'+money(p.total-p.fee)+' + '+money(p.fee)+' tonlama (10%)</small>':'')+'<b class="price">'+money(p.total)+'</b>'}
+$('calc').oninput=()=>{$('offers').innerHTML=''}
+$('calc').onsubmit=async e=>{
+ e.preventDefault();let d=Object.fromEntries(new FormData(e.target));for(let k of ['coats','area','budget'])d[k]=Number(d[k])
+ $('offers').innerHTML='';Q=await api('quote',{...d,ai});ai=false
+ let best=Q.offers.filter(a=>a.fits).sort((a,b)=>a.price.total-b.price.total)[0]
+ $('offers').innerHTML='<p style="margin-top:20px">'+(d.kind==='floor'&&d.surface!=='tavan'?'Təxmini (×2,5) ':'')+Q.offers[0].area+' m² · '+d.color+' · '+d.coats+' qat — '+(best?'Ən sərfəli seçim <strong>'+best.name+'</strong>':'Uyğun təklif yoxdur. Büdcəni və ya qalığı operatorla dəqiqləşdirin.')+'</p><div class="grid">'+Q.offers.map((a,i)=>`<article class="offer"><div class="row between"><small>${a.level}</small><span class="badge ${a.fits?'':'warn'}">${!a.price?'Stok çatmır':!a.fits?'Büdcəni aşır':a===best?'Ən sərfəli':'Uyğundur'}</span></div><h2>${a.name}</h2><p class="muted">${a.info}</p><p>${a.litres} L ${a.estimate?'(təxmini norma)':''}</p>${a.price?'<div class="line">'+packs(a.price)+price(a.price)+'</div>':''}<button class="primary" ${a.fits?'':'disabled'} onclick="pick(${i})">Seç →</button></article>`).join('')+'</div>'
+ $('offers').scrollIntoView({behavior:'smooth'})
+}
+function pick(i){chosen=Q.offers[i];$('details').innerHTML=chosen.name+' · '+Q.request.color+' · '+packs(chosen.price)+price(chosen.price);$('err').textContent='';$('tint').hidden=!chosen.price.fee;$('order').elements.tint.checked=false;$('confirm').showModal()}
+$('order').onsubmit=async e=>{
+ e.preventDefault();let f=e.target
+ try{state=await api('confirm',{...Object.fromEntries(new FormData(f)),id:Q.id,product:chosen.name,tint:f.elements.tint.checked});$('confirm').close();f.reset();$('offers').innerHTML='';show(1);msg('Satış təsdiqləndi. Anbar qalığı yeniləndi.')}catch(ex){$('err').textContent=ex.message}
+}
+function repeat(i){let s=state.sales[i];show(0);fill(s.request);for(let k of ['phone','code','name'])$('order').elements[k].value=s[k];$('calc').requestSubmit();msg(s.item.name+' üçün cari qiymət və qalığı yoxlayın.')}
+async function save(k){state=await api('stock',{sku:k,n:$('n'+k).valueAsNumber});$('offers').innerHTML='';render();msg('Qalıq yeniləndi')}
+async function show(i){tab=i;state=await api('state');render()}
+function render(){
+ $('nav').innerHTML=tabs.map((n,i)=>`<button class="${tab===i?'on':''}" onclick="show(${i})">${n}</button>`).join('')
+ $('sale').hidden=tab!==0;$('title').textContent=['Satış təklifi','Bugünkü göstəricilər','Anbar qalığı','Müştəri tarixçəsi','Keyfiyyət yoxlaması'][tab]
+ $('date').textContent=state.today.split('-').reverse().join('.')
+ const sales=state.sales,t=sales.filter(s=>s.day===state.today),low=Object.keys(state.stock).filter(k=>state.stock[k]<=3),total=l=>money(l.reduce((n,s)=>n+s.item.price.total,0))
+ let html=''
+ const line=s=>`<div class="line row between"><div class="grow"><strong>#${s.id} · ${esc(s.name)} · ${s.item.name}</strong><br><small>${s.day} · ${s.request.color} ${esc(s.code)} · ${packs(s.item.price)}</small></div><strong>${money(s.item.price.total)}</strong><button onclick="repeat(${sales.indexOf(s)})">Təkrarla</button></div>`
+ if(tab===1){
+ let stats=[['Satış',total(t)],['Sifariş',t.length],['Yeni müştəri',new Set(t.filter(s=>!sales.some(a=>a.phone===s.phone&&a.day<s.day)).map(s=>s.phone)).size],['Təkliflər / Gemini ilə',state.leads+' / '+state.ai],['Təklifdən satışa',state.leads?(100*state.won/state.leads).toFixed(1)+'%':'—'],['Azalan stok',low.length]]
+ html='<div class="grid stats">'+stats.map(([k,v])=>'<article><small>'+k+'</small><b class="price">'+v+'</b></article>').join('')+'</div><article><h3>Bugünkü satışlar</h3>'+(t.map(line).join('')||'Hələ satış yoxdur.')+'</article>'}
+ if(tab===2)html='<article><p>Minimum hədd 3 qabdır. '+low.length+' mövqedə qalıq azdır.</p>'+Object.keys(state.sku).sort((a,b)=>state.stock[a]-state.stock[b]).map(k=>`<div class="line row"><strong class="grow">${state.sku[k]}</strong>${low.includes(k)?'<span class="badge warn">Az qalıb</span>':''}<input aria-label="Qalıq" style="width:95px" type="number" min="0" max="9999" id="n${k}" value="${state.stock[k]}"><button onclick="save('${k}')">Yadda saxla</button></div>`).join('')+'</article>'
+ if(tab===3)html=[...new Set(sales.map(s=>s.phone))].map(phone=>{let a=sales.filter(s=>s.phone===phone);return '<article style="margin-bottom:14px"><h3>'+esc(a[0].name)+' · '+phone+'</h3><p>'+a.length+' sifariş · '+total(a)+'</p>'+a.map(line).join('')+'</article>'}).join('')||'İlk təsdiqdən sonra müştəri burada görünəcək.'
+ if(tab===4)html='<article><h2>30 satış ssenarisi</h2><p>Hesablama və sifariş qaydaları ayrıca sınaq bazasında yoxlanılır. </p><button class="primary" onclick="run()">Testləri başlat</button><div id="results"></div></article>'
+ $('other').innerHTML=html
+}
+async function run(){let a=await api('eval');$('results').innerHTML='<h2>'+a.filter(x=>x.ok).length+' / '+a.length+' uğurlu</h2>'+a.map(x=>'<div class="line">'+(x.ok?'✓ ':'✗ ')+esc(x.title)+'</div>').join('')}
+show(0).then(()=>{$('color').innerHTML=state.colors.map(c=>'<option>'+c+'</option>').join('');$('color').value='Tünd yaşıl';$('airow').hidden=!state.gemini;$('mode').textContent=state.gemini?'Gemini':'';$('notice').textContent=state.gemini?'Yalnız boya tələblərini yazın. Mətn Gemini-yə göndərilir.':''})
+</script></html>
