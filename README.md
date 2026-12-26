@@ -2,6 +2,18 @@
 
 Polistar boyalarının onlayn satışı: kataloq (39 məhsul), rəng və həcm seçimi, tonlama kodu, səbət, sifariş forması, boya kalkulyatoru. Sifarişlər Telegram-a gəlir.
 
+## Mobil satış demosu
+
+[Boyaxana mobil panelini aç](https://boyaxana-satis-demo.resilientginger512.chatgpt.site) · [Mənbə kodu](mobile/)
+
+Səhifə layihə sahibinin hesabı ilə açılır. “150 m² mənzil, daxili divarlar, iki qat tünd yaşıl, 500 manat” yazıb **Gemini ilə doldur** düyməsinə basın. Ölçüləri yoxlayın və qiymətləri müqayisə edin. Təklif təsdiqlənəndə demo anbarı, müştəri tarixçəsi və icmal yenilənir. Yalnız sınaq məlumatı daxil edin. Satışlar həmin brauzerdə saxlanır.
+
+- `mobile/index.html`, `mobile/catalog.js` və `mobile/demo.js` mobil panelin yayımlanmış 2-ci versiyasına uyğundur. Kataloq bu versiyanın qiymətlərini saxlayır. Qiymət dəyişəndə onu da yeniləyin.
+- Sərbəst mətn Render-dəki `web-chat/app.py` modulunun `/api/pilot` ünvanına göndərilir. Gemini açarı serverdədir. Demo yalnız icazəli domenindən bu funksiyanı çağıra bilir.
+- Lokal baxış üçün `python3 -m http.server 8080 --bind 127.0.0.1 --directory mobile` işlədib [paneli açın](http://127.0.0.1:8080). Lokal sınaqda formanı əl ilə doldurun.
+- Node.js 20+ ilə `node mobile/test.cjs` əmrini işlədin. 30 ssenari və satış axını Gemini üçün nümunə cavabla yoxlanır.
+- Mobil panel ayrıca yayımlanır. GitHub-da bu qovluğa edilən dəyişikliklər avtomatik olaraq özəl demoya keçmir. Canlı mağaza yalnız `site/` qovluğunu yayımlayır.
+
 ## Necə işləyir
 | Hissə | Harada | Nə edir |
 |---|---|---|
