@@ -551,6 +551,9 @@ def reply_once_more(turns):
             time.sleep(1)
 
 
+RU_NOTE = "\n\nMüştəri rusca yazır. Cavabı yalnız rus dilində yaz (Отвечай только по-русски). MOVZUDAN_KENAR sözünü olduğu kimi saxla."
+
+
 def reply(turns):
     handoff = operator_cavabi(turns)
     if handoff:
@@ -564,7 +567,7 @@ def reply(turns):
     history=[types.Content(role=("user" if i%2==0 else "model"),
                     parts=[types.Part.from_text(text=t)]) for i,t in enumerate(turns[:-1])]
     config=types.GenerateContentConfig(
-        system_instruction=WEB_PROMPT,
+        system_instruction=WEB_PROMPT + (RU_NOTE if operator_chat.rusca(turns) else ""),
         temperature=0.2,
         tools=list(TOOLS.values()),
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))

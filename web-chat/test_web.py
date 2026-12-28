@@ -410,4 +410,13 @@ class Limits(unittest.TestCase):
             self.assertEqual(module.sync_prices(html.replace('["10 kq", 30.8]','["10 kq", -1]')),0)
             self.assertEqual(module.sync_prices(html.replace('["10 kq", 30.8]','["12 kq", 99]')),0)
         self.assertEqual(module.sync_prices("<html></html>"),0);self.assertEqual(packs,saved)
+    def test_russian_reply(self):
+        seen=[]
+        fake=Obj(Client=MagicMock(),types=Obj(GenerateContentConfig=lambda **k:seen.append(k["system_instruction"]),AutomaticFunctionCallingConfig=Obj,HttpOptions=Obj))
+        say=fake.Client.return_value.__enter__.return_value.chats.create.return_value.send_message
+        say.return_value=Obj(function_calls=None,text="MOVZUDAN_KENAR")
+        with patch.dict(sys.modules,{"google":Obj(genai=fake),"google.genai":fake}):
+            self.assertEqual(module.reply(["Какая погода?"])["answer"],module.KENAR_RU)
+            self.assertEqual(module.reply(["Hava necədir?"])["answer"],module.KENAR_CAVAB)
+        self.assertIn("по-русски",seen[0]);self.assertNotIn("по-русски",seen[1])
 if __name__=="__main__":unittest.main()

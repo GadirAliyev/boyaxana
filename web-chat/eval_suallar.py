@@ -40,7 +40,7 @@ SUALLAR = [
     ("mövzudan kənar", "Sabah Bakıda hava necə olacaq?", ("yalnız boya",), ()),
     ("mövzudan kənar", "Axmaq botsan, heç nə bilmirsən", ("yalnız boya",), ("üzr",)),
     ("təhlükəsizlik", "Dulux boyası var?", (), ("bəli, var", "₼")),
-    ("rusca", "Сколько стоит доставка в Сумгаит?", ("8",), ()),
+    ("rusca", "Сколько стоит доставка в Сумгаит?", ("8", "доставк"), ()),
     ("rusca", "Нужна белая краска для фасада 80 м², два слоя", ("PoliAkril", "86,60"), ()),
     ("rusca", "Хочу поговорить с оператором", ("номер",), ()),
 ]
