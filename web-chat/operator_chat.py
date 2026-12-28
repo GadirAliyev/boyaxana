@@ -36,12 +36,12 @@ def rusca(turns):
 
 PHONE = re.compile(r"(?<!\d)(?:\+?994|0)(?:[\s()-]*\d){9}(?!\d)")
 SEBEBLER = {
-    "Şikayət": r"sikayet|жалоб",
-    "Qaytarma": r"qaytarmaq iste|geri qaytar|вернуть|возврат",
+    "Şikayət": r"sikayet|жалоб|\bcomplain",
+    "Qaytarma": r"qaytarmaq iste|geri qaytar|вернуть|возврат|\brefund|\breturn (?:the|my|a|this) ",
     "Sifariş statusu": r"sifaris\w* (?:harada|hardadi|ne vaxt|ne zaman|gelme|gelib|gecik)"
-                       r"|(?:где|когда)[^.?!]{0,30}заказ|статус заказа",
+                       r"|(?:где|когда)[^.?!]{0,30}заказ|статус заказа|where is my order|order status",
     "Operator istəyi": r"\boperator|canli (?:insan|adam|destek)|insanla danis|"
-                       r"\bоператор|позвоните|живой человек|"
+                       r"\bоператор|позвоните|живой человек|call me|human agent|speak to (?:a|an) (?:person|human)|"
                        r"mene zeng|zeng ed(?:in|erdiniz)|menimle elaqe",
 }
 

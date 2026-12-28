@@ -24,6 +24,12 @@ Səhifə layihə sahibinin hesabı ilə açılır. “150 m² mənzil, daxili di
 | `ai-meslehetci/` | Python | AI Boya Məsləhətçisi (Gemini API) — bax `ai-meslehetci/README.md` |
 | `hostinq-php/` | — | Adi PHP hostinq üçün alternativ (hazırda istifadə olunmur) |
 
+## Dillər (AZ, RU, EN)
+
+- Dil yuxarıdakı seçimdən və ya linkdən dəyişir: `boyaxana.az/?lang=ru`, `boyaxana.az/?lang=en`. Seçim brauzerdə yadda qalır.
+- Mətnlər Azərbaycanca yazılır, tərcümələr `site/i18n.js` faylındadır. Yeni mətn əlavə edəndə ora sətir yazın və `node site-tests/i18n.mjs` ilə yoxlayın.
+- Məhsul adları qabdakı kimi qalır. Sifariş serverə və Telegram-a həmişə Azərbaycanca gedir, qeyddə müştərinin dili yazılır.
+
 ## Kurs layihəsi (LTC, Afina qrupu)
 
 Layihə kursun ilk 8 dərsini bir real biznesdə birləşdirir. Kod Claude ilə birlikdə yazılıb.

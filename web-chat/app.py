@@ -535,13 +535,13 @@ def direct_estimate(turns):
                  turns=turns, reng=shade, estimate=data["texmini_norma"], geometry=data)
 
 
-def reply_once_more(turns):
+def reply_once_more(turns, lang="az"):
     """Gemini bəzən müvəqqəti xəta və ya boş cavab qaytarır: bir dəfə təkrar cəhd edirik."""
     refresh_prices()
     started = time.monotonic()
     for attempt in range(2):
         try:
-            return reply(turns)
+            return reply(turns, lang)
         except Exception as error:
             # Loga yalnız xətanın növü və kodu yazılır, müştərinin mesajı yazılmır.
             print("Çat xətası:", type(error).__name__, getattr(error, "code", "") or "",
@@ -551,10 +551,12 @@ def reply_once_more(turns):
             time.sleep(1)
 
 
+EN_NOTE = ("\n\nMüştəri saytı ingiliscə açıb. Son mesaj Azərbaycanca və ya rusca deyilsə, cavabı yalnız ingiliscə yaz "
+           "(Reply only in English). MOVZUDAN_KENAR sözünü olduğu kimi saxla.")
 RU_NOTE = "\n\nMüştəri rusca yazır. Cavabı yalnız rus dilində yaz (Отвечай только по-русски). MOVZUDAN_KENAR sözünü olduğu kimi saxla."
 
 
-def reply(turns):
+def reply(turns, lang="az"):
     handoff = operator_cavabi(turns)
     if handoff:
         return handoff
@@ -567,7 +569,7 @@ def reply(turns):
     history=[types.Content(role=("user" if i%2==0 else "model"),
                     parts=[types.Part.from_text(text=t)]) for i,t in enumerate(turns[:-1])]
     config=types.GenerateContentConfig(
-        system_instruction=WEB_PROMPT + (RU_NOTE if operator_chat.rusca(turns) else ""),
+        system_instruction=WEB_PROMPT + (RU_NOTE if operator_chat.rusca(turns) else EN_NOTE if lang == "en" else ""),
         temperature=0.2,
         tools=list(TOOLS.values()),
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
@@ -700,13 +702,17 @@ async def chat(req:Request):
         if len(raw)>24000:
             raise HTTPException(413)
     try:
-        turns=json.loads(raw)["turns"]
+        body=json.loads(raw)
+        turns=body["turns"]
+        lang=body.get("lang","az")
         assert_valid=(type(turns)==list and 1<=len(turns)<=9 and len(turns)%2==1
                       and all(isinstance(t,str) and 0<len(t.strip())<=
                               (2300 if i%2 else 700) for i,t in enumerate(turns)))
+        if lang not in ("az","ru","en"):
+            raise ValueError()
         if not assert_valid:
             raise ValueError()
-    except (TypeError,ValueError,KeyError):
+    except (TypeError,ValueError,KeyError,AttributeError):
         raise HTTPException(400)
     ip = req.client.host if req.client else "local"
     geminisiz, gedir = operator_chat.operator_isi(turns)
@@ -715,7 +721,7 @@ async def chat(req:Request):
     if not geminisiz and not gunluk_icaze(ip):
         return {"answer": GUNLUK_DOLUB, "cart": ""}
     try:
-        return await run_in_threadpool(reply_once_more,turns)
+        return await run_in_threadpool(reply_once_more,turns,lang)
     except Exception:
         raise HTTPException(502) from None
 

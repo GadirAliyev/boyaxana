@@ -6,6 +6,11 @@
 <title>Boyaxana — Polistar boyalarının onlayn mağazası</title>
 <meta name="description" content="Polistar interyer, fasad, sintetik və sellülozik boyalar, astarlar, laklar. Rəng və həcm seçin, Bakıda 24 saata çatdırılma. Boya kalkulyatoru.">
 <link rel="canonical" href="https://boyaxana.az/">
+<link rel="alternate" hreflang="az" href="https://boyaxana.az/">
+<link rel="alternate" hreflang="ru" href="https://boyaxana.az/?lang=ru">
+<link rel="alternate" hreflang="en" href="https://boyaxana.az/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://boyaxana.az/">
+<script src="i18n.js?v=1"></script>
 <meta property="og:title" content="Boyaxana — onlayn boya mağazası">
 <meta property="og:description" content="Polistar boyaları: kataloq, qiymətlər, Bakıda çatdırılma.">
 <meta property="og:image" content="https://boyaxana.az/img/ultra.jpg">
@@ -46,13 +51,18 @@ header{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff}
 .cartb{background:var(--yel);color:#0d1233;font-weight:800;padding:0 16px;display:flex;align-items:center;gap:8px}
 .cartb b{background:#0d1233;color:var(--yel);border-radius:99px;padding:0 8px;font-size:14px}
 .profb{background:transparent;color:#fff;border:2px solid #ffffff55;padding:0 14px;display:flex;align-items:center;gap:8px;font-weight:600;max-width:200px}.profb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:700px){.hd nav{display:none}.profb{margin-left:auto}.profb span{display:none}}
+.lang{background:var(--deep);color:#fff;border:2px solid #ffffff55;border-radius:12px;min-height:44px;padding:0 6px;font-weight:700;cursor:pointer}
+.lang option{color:#0d1233;background:#fff}.logo i{flex:none}
+.cartb svg{display:none}
+@media(max-width:700px){.hd nav{display:none}.lang{margin-left:auto}.profb span{display:none}.hd{gap:8px}}
+@media(max-width:480px){.logo{font-size:19px;gap:7px}.logo i{width:26px;height:26px}.profb{padding:0 11px}.cartb{padding:0 11px}.cartb svg{display:block}.cartb>span{display:none}}
 </style>
 <header><div class="hd">
   <a class="logo" href="#top"><i></i>Boyaxana</a>
   <nav><a href="#katalog">Kataloq</a><a href="#kalkulyator">Kalkulyator</a><a href="#catdirilma">Çatdırılma</a><a href="#sertler">Şərtlər</a></nav>
+  <select class="lang" id="lang" aria-label="Dil"><option value="az">AZ</option><option value="ru">RU</option><option value="en">EN</option></select>
   <button class="profb" id="openProf" aria-label="Profil"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg><span id="profName">Daxil ol</span></button>
-  <button class="cartb" id="openCart" aria-label="Səbəti aç">Səbət <b id="cnt">0</b></button>
+  <button class="cartb" id="openCart" aria-label="Səbəti aç"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.2L20 7H6"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="16" cy="19.5" r="1.3"/></svg><span>Səbət</span> <b id="cnt">0</b></button>
 </div></header>
 
 <style>
@@ -463,9 +473,11 @@ $("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if
 
 $("#q").addEventListener("input",render);$("#sort").addEventListener("change",render);
 
+// Seçilmiş dildə də axtarmaq üçün (i18n.js)
+const found=p=>window.BX_I18N?window.BX_I18N.search(p.d)+" "+window.BX_I18N.search(CATS.find(c=>c[0]==p.c)[1]):"";
 function render(){
  const q=$("#q").value.trim().toLowerCase(),s=$("#sort").value;
- let L=P.filter(p=>(cat=="all"||p.c==cat)&&(!q||(p.n+" "+p.d).toLowerCase().includes(q)));
+ let L=P.filter(p=>(cat=="all"||p.c==cat)&&(!q||(p.n+" "+p.d+" "+found(p)).toLowerCase().includes(q)));
  L.sort((a,b)=>s=="asc"?a.sz[0][1]-b.sz[0][1]:s=="desc"?b.sz[0][1]-a.sz[0][1]:b.pop-a.pop);
  $("#grid").innerHTML=L.length?L.map(p=>{const st=sel[p.id],col=toneOf(p,st.tone?.name)||COLORS[st.col],hex=col?col[1]:"#c7cde6",tool=false;
   const price=priceFor(p,st.sz,(st.tone?.base||fixedBase(p))==="C");
@@ -580,7 +592,7 @@ $("#df").addEventListener("click",async e=>{
   const err=!n?"Adınızı yazın.":ph.length<9?"Düzgün telefon nömrəsi yazın.":(c!=PICK&&!a)?"Çatdırılma ünvanını yazın.":"";
   if(err){$("#ferr").textContent=err;return}
   let total=sub()-disc()+ship(c),no="BX-"+String(Date.now()).slice(-6);const pay=(document.querySelector("[name=pay]:checked")||{}).value||"Nağd",fee=cartAmounts().fee;
-  const note=[fee?"Cəmə daxil olan tonlama haqqı (10%) "+fmt(fee):"",$("#fm").value.trim()].filter(Boolean).join("\n");
+  const note=[fee?"Cəmə daxil olan tonlama haqqı (10%) "+fmt(fee):"",$("#fm").value.trim(),{ru:"Müştərinin dili: rus",en:"Müştərinin dili: ingilis"}[window.BX_I18N?.lang]].filter(Boolean).join("\n");
   const items=orderItems();
   const order={no,tarix:new Date().toLocaleString("az-AZ"),ad:n,telefon:$("#fp").value.trim(),sheher:c,unvan:a,odenis:pay,qeyd:note,mehsullar:items,catdirilma:ship(c),cem:+total.toFixed(2),yadda_saxla:!!($("#fsv")&&$("#fsv").checked&&!($("#fsa")&&$("#fsa").value))};
   const msg=()=>`Salam! Sifariş ${no}\n`+items.map(i=>`• ${i.ad} ${i.hecm}${i.reng?" ("+i.reng+")":""}${i.kod?" kod "+i.kod:""} × ${i.say} = ${fmt(i.cem)}`).join("\n")+(disc()?`\nUsta endirimi: −${fmt(disc())}`:"")+`\nÇatdırılma: ${order.catdirilma?fmt(order.catdirilma):"pulsuz"}\nCəmi: ${fmt(total)}\nAd: ${n}\nTelefon: ${order.telefon}\n${c}${a?", "+a:""}\nÖdəniş: ${pay}${note?"\nQeyd: "+note:""}`;
@@ -634,7 +646,7 @@ function renderProf(){
    <div class="err" id="perr">${esc(pmsg)}</div>
    <button class="btn">Daxil ol</button>
    <div class="tag">Profiliniz yoxdur? <button type="button" class="lnk" data-v="reg">Qeydiyyatdan keçin</button></div>
-   <div class="tag" style="font-size:13px">Parolu unutmusunuzsa, bizə zəng edin${C.PHONE_TEXT?": "+esc(C.PHONE_TEXT):""}.</div></form>`;
+   <div class="tag" style="font-size:13px">Parolu unutmusunuzsa, bizə ${C.PHONE_TEXT?"zəng edin: "+esc(C.PHONE_TEXT):"yazın"+(C.EMAIL?": "+esc(C.EMAIL):"")}.</div></form>`;
   const ru=$("#ru");if(ru)ru.addEventListener("change",()=>{$("#ruiw").hidden=!ru.checked});
   return;
  }
@@ -742,6 +754,6 @@ $("#contact").innerHTML=[C.PHONE_TEXT&&`Telefon: <a href="tel:${C.PHONE_TEXT.rep
 if(C.WHATSAPP)$("#wa").href="https://wa.me/"+C.WHATSAPP.replace(/\D/g,"");else $("#wa").remove();
 }
 </script>
-<script defer src="boya-chat.js?v=warm-start"></script>
+<script defer src="boya-chat.js?v=i18n"></script>
 </body>
 </html>

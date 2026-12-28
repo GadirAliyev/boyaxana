@@ -21,7 +21,7 @@ class Web(unittest.TestCase):
             self.assertFalse(self.c.get("/api/status").json()["configured"])
             self.assertEqual(self.c.post("/api/chat",headers=self.header,json={"turns":["Salam"]}).status_code,503)
     def test_limits(self):
-        with patch.object(module,"key","fake"), patch.object(module,"reply",lambda _:{"answer":"ok"}):
+        with patch.object(module,"key","fake"), patch.object(module,"reply",lambda *_:{"answer":"ok"}):
             self.assertEqual(self.c.post("/api/chat",json={}).status_code,403)
             self.assertEqual(self.c.post("/api/chat",headers=self.header,json={"turns":["x"*701]}).status_code,400)
             for n in range(8):
@@ -319,7 +319,7 @@ class Limits(unittest.TestCase):
         module.hits.clear()
         return self.c.post("/api/chat",headers={"Origin":"https://boyaxana.az"},json={"turns":list(turns)}).json()["answer"]
     def test_daily(self):
-        with patch.object(module,"key","fake"),patch.object(module,"reply",lambda _:{"answer":"ok"}),patch.object(module,"IP_GUNLUK",2):
+        with patch.object(module,"key","fake"),patch.object(module,"reply",lambda *_:{"answer":"ok"}),patch.object(module,"IP_GUNLUK",2):
             self.assertEqual([self.ask("Salam") for _ in range(3)],["ok","ok",module.GUNLUK_DOLUB])
             self.assertEqual(self.ask("operator"),"ok")
             # Saxta tarixçə ilə gündəlik limitdən yan keçmək olmur
@@ -339,7 +339,7 @@ class Limits(unittest.TestCase):
     def test_retry(self):
         def flaky(fails):
             calls=[]
-            def fn(turns):
+            def fn(turns,lang="az"):
                 calls.append(turns)
                 if len(calls)<=fails:raise ValueError("gizli mesaj")
                 return {"answer":"ok"}
@@ -419,4 +419,11 @@ class Limits(unittest.TestCase):
             self.assertEqual(module.reply(["Какая погода?"])["answer"],module.KENAR_RU)
             self.assertEqual(module.reply(["Hava necədir?"])["answer"],module.KENAR_CAVAB)
         self.assertIn("по-русски",seen[0]);self.assertNotIn("по-русски",seen[1])
+    def test_language(self):
+        seen=[]
+        with patch.object(module,"key","fake"),patch.object(module,"reply",lambda turns,lang:seen.append(lang) or {"answer":"ok"}):
+            post=lambda body:self.c.post("/api/chat",headers={"origin":"https://boyaxana.az"},json=body).status_code
+            self.assertEqual([post({"turns":["x"]}),post({"turns":["x"],"lang":"en"}),post({"turns":["x"],"lang":"de"}),post(["x"])],[200,200,400,400])
+        self.assertEqual(seen,["az","en"])
+        self.assertTrue(op.sebeb_tap("Where is my order?"));self.assertTrue(op.sebeb_tap("I want a refund"));self.assertFalse(op.sebeb_tap("How do I order paint?"))
 if __name__=="__main__":unittest.main()

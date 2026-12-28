@@ -49,6 +49,7 @@ footer{padding:10px 16px;color:#485472;font-size:12px}
 <div id="log" role="log" aria-live="polite"><p>Salam! Nəyi boyamaq istəyirsiniz? Məhsulun adını da yaza bilərsiniz.</p><div id="choices"></div></div>
 <form hidden><input aria-label="Mesaj" maxlength="700" placeholder="Məsələn, 80 m² fasad" required><button aria-label="Göndər">Göndər</button></form>
 <footer></footer></section>`;
+window.BX_I18N?.watch(root);
 const $=s=>root.querySelector(s), log=$('#log'), launch=$('#launch'),panel=$('#panel'),form=$('form'),input=$('input'),choices=$('#choices');
 const examples=[
  ['Divar · 120 m²','120 m² mənzilin daxili divarları üçün iki qat açıq bej boya istəyirəm.','PoliPlus B baza\nTəxminən 66 L · 2 qat\n9 × 10 kq + 1 × 2,5 L\n291,20 ₼\nTəxmini sərfiyyat 10 m²/L götürülüb.\nDəqiq tonu operator zəng edəndə birlikdə seçəcəksiniz.'],
@@ -74,7 +75,7 @@ async function init(){
  $('footer').textContent='İlk açılış bir dəqiqəyədək çəkə bilər.';
  let fail=false, catalog=false;
  if(!demo)try{const status=await request('status');live=status.configured===true;catalog=!!status.catalog_size}catch{fail=true}
- $('#status').textContent=live?'':'Demo · Hazır nümunələr';
+ $('#status').textContent=live?'':'Hazır nümunələr';
  if(live&&!catalog)log.querySelector('p').textContent='Salam! Hazırda daxili divar boyasını hesablaya bilirəm.';
  if(!live)log.querySelector('p').textContent='Salam! Boya hesablamasını görmək üçün nümunələrdən birini seçin.';
  $('footer').textContent=live?'Hesab təxminidir, operator zənglə təsdiqləyir. Mesajlar Gemini-yə göndərilir. Operator üçün “operator” yazın.':(fail?'Serverə qoşulmaq olmadı. Səhifəni yeniləyib təkrar sınayın.':'Sərbəst yazışma üçün Gemini bağlantısı lazımdır.');
@@ -125,7 +126,7 @@ async function send(q){
  log.append(dots);
  log.scrollTop=log.scrollHeight;
  try{
-  const seq=[...turns.slice(-8),q],out=await request('chat',{turns:seq});
+  const seq=[...turns.slice(-8),q],out=await request('chat',{turns:seq,lang:window.BX_I18N?.lang||'az'});
   if(!out.answer)throw Error();
   lastActions?.remove();
   bubble(out.answer);turns=[...seq,out.answer];
