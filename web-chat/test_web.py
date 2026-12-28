@@ -418,6 +418,9 @@ class Limits(unittest.TestCase):
         with patch.dict(sys.modules,{"google":Obj(genai=fake),"google.genai":fake}):
             self.assertEqual(module.reply(["Какая погода?"])["answer"],module.KENAR_RU)
             self.assertEqual(module.reply(["Hava necədir?"])["answer"],module.KENAR_CAVAB)
+        for text,lang,want in [("How much is delivery?","en","en"),("Çatdırılma neçəyədir?","en","az"),("Сколько стоит?","az","ru"),("Ultra 15 L","ru","ru"),("salam","az","az")]:
+            self.assertEqual(module.answer_language([text],lang),want)
+            prompt=module.prompt_for([text],lang);self.assertEqual(prompt.count(module.ANSWER_IN[want]),2);self.assertNotIn("CAVAB_DILI",prompt)
         self.assertIn("по-русски",seen[0]);self.assertNotIn("по-русски",seen[1])
     def test_language(self):
         seen=[]
