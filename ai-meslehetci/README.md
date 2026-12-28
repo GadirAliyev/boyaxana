@@ -38,7 +38,8 @@ Qiymət və litr hesabını AI uydurmur: hamısı Python funksiyalarında hesabl
 | Set | `ACIQ_RENGLER`, `TUND_RENGLER`; `reng_bazasi()`-da kəsişmə `&`, `movcud_rengler()` — set comprehension |
 | Tuple | `BAZALAR` dictionary-sinin açarları: `("daxili", "B")` |
 | Şərt operatorları | `reng_bazasi()`: ağ → ağ boya, açıq → B baza, tünd → C baza |
-| Dövrlər, rekursiya | `en_ucuz_qablar()`: bütün qab kombinasiyalarını yoxlayır |
+| `for`, rekursiya | `en_ucuz_qablar()`: bütün qab kombinasiyalarını yoxlayır |
+| `while` | `main()`: müştəri "çıx" yazana qədər söhbət davam edir |
 | Xəta idarəsi | `try/except` funksiya çağırışında və API-də |
 | API | `google-genai`: `Client`, `chats.create`, function calling |
 | Test | `unittest` |

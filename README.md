@@ -19,9 +19,49 @@ Səhifə layihə sahibinin hesabı ilə açılır. “150 m² mənzil, daxili di
 |---|---|---|
 | `site/` | Cloudflare Worker **icy-heart-cf4e** (statik fayllar) | Saytın özü |
 | `order-worker/worker.js` | Cloudflare Worker **boyana-order** + D1 bazası `DB` | Sifarişlər (Telegram), profil, ünvanlar, sifariş tarixçəsi, usta statusu |
-| `web-chat/` | FastAPI | Saytdakı AI çatın serveri və sınaq səhifəsi |
+| `owner-worker/worker.mjs` | Cloudflare Worker **boyaxana-owner** (admin.boyaxana.az) | Admin paneli: giriş, sifarişlər, müştərilər, əməkdaşlar |
+| `web-chat/` | FastAPI (Render) | Saytdakı AI çatın serveri və sınaq səhifəsi |
 | `ai-meslehetci/` | Python | AI Boya Məsləhətçisi (Gemini API) — bax `ai-meslehetci/README.md` |
 | `hostinq-php/` | — | Adi PHP hostinq üçün alternativ (hazırda istifadə olunmur) |
+
+## Kurs layihəsi (LTC, Afina qrupu)
+
+Layihə kursun ilk 8 dərsini bir real biznesdə birləşdirir. Kod Claude ilə birlikdə yazılıb.
+
+| Dərs | Layihədə harada |
+|---|---|
+| 1. Python #1 | `ai-meslehetci/meslehetci.py`: dəyişənlər, `input`, `print` |
+| 2. If/else və məntiq | `hesablamalar.py` → `reng_bazasi()`: rəngə görə ağ boya, B və ya C baza |
+| 3. For və while | `cavab_al()` funksiya çağırışlarını `for` ilə, `main()` söhbəti `while` ilə davam etdirir |
+| 4. List və tuple | `MEHSULLAR` siyahısı; `BAZALAR` açarları `("daxili", "B")` |
+| 5. AI-nin real tətbiqi | Satış: AI məsləhətçi. Müştəri xidməti: operatora ötürmə. Əməliyyat: Telegram statusları və admin paneli |
+| 6. Forward Deployed Engineer | Aşağıdakı bölmə |
+| 7. Git və GitHub | Bu repo; `main`-ə hər push saytı avtomatik yeniləyir |
+| 8. Dictionary, set, funksiya, Gemini API | `katalog.py`, `hesablamalar.py`, Gemini function calling |
+
+### FDE: iş prosesindən pilota
+
+1. **Problem:** müştəri hansı boyanı və neçə litr alacağını bilmir, satıcı eyni hesabı hər dəfə əl ilə aparır.
+2. **Həll:** müştəri adi dildə yazır, AI sualı başa düşür, litri və qiyməti Python hesablayır, məhsul bir düymə ilə səbətə düşür.
+3. **Ölçmə:** `web-chat/eval_suallar.py` canlı çata 25 sual verir. Hədəf 90%-dir.
+4. **Nəticə (28 dekabr 2026):** ilk ölçmə 80% (20/25), düzəlişdən sonra 100% (25/25).
+
+| Kateqoriya | Əvvəl | Sonra |
+|---|---|---|
+| Hesab | 4/8 | 8/8 |
+| Qiymət | 3/4 | 4/4 |
+| Sual, operator, təhlükəsizlik, mövzudan kənar | 13/13 | 13/13 |
+
+**Nə dəyişdi:** model bəzən bahalı məhsul seçir və ya artıq sual verirdi. İndi məhsulu və sahəsi aydın olan sualları modelsiz, birbaşa kod hesablayır.
+
+**Məhdudiyyət:** hər ölçmə bir dəfə aparılıb və düzəlişlər məhz bu sualların səhvlərinə baxılaraq edilib. 100% botun heç vaxt səhv etməyəcəyi demək deyil. Növbəti addım testə real müştəri suallarını əlavə etməkdir.
+
+## Admin paneli (admin.boyaxana.az)
+
+- Giriş: e-poçt, şifrə və Authenticator kodu. Sessiya 8 saatdır, hər hesabın eyni anda bir aktiv girişi olur.
+- Sifarişlər və müştərilər yalnız baxış üçündür. Status Telegram düymələri ilə dəyişir, panel onu göstərir. Ləğv edilmiş sifarişlər qırmızıdır.
+- iPhone: Safari → Paylaş → Add to Home Screen.
+- `boyaxana-owner` GitHub-dan avtomatik yenilənmir. `owner-worker/worker.mjs` canlı kodun surətidir: paneldə dəyişiklik edəndə hər iki yeri yeniləyin.
 
 ## Su əsaslı boya üçün rəng seçimi
 
@@ -58,6 +98,6 @@ Telegram tokeni repoda **yoxdur**. O, Cloudflare → boyana-order → Settings �
 - Giriş: telefon + parol (parollar PBKDF2 ilə şifrələnir, 5 səhv cəhddən sonra 10 dəqiqəlik blok).
 - Profil: ad, e-poçt, doğum ili (yaş), cins; saxlanmış ünvanlar; sifariş tarixçəsi və təkrar sifariş.
 - Usta statusu: müştəri müraciət edir → Telegram-a **Təsdiqlə / Rədd et** düymələri gəlir. Endirim faizi `USTA_ENDIRIM` dəyişəni ilə (standart 5%).
-- Sifariş statusu: hər sifariş mesajında **Təsdiqlə / Yoldadır / Çatdırıldı / Ləğv et** düymələri var; müştəri statusu profilində görür.
+- Sifariş statusu: hər sifariş mesajında **Təsdiqlə / Yoldadır / Çatdırıldı / Ləğv et** düymələri var. Basandan sonra status mesajın özündə görünür və yalnız növbəti mümkün düymələr qalır; müştəri statusu profilində görür.
 - Qeydiyyatsız (qonaq) sifariş də işləyir.
 - Cədvəllər ilk sorğuda avtomatik yaradılır.
