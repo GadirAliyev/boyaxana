@@ -12,11 +12,12 @@ const st = (q, b = []) => ({ bind: (...x) => st(q, x), first: async () => sql.pr
   all: async () => ({ results: sql.prepare(q).all(...b) }),
   run: async () => { const r = sql.prepare(q).run(...b); return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; } });
 const env = { DB: { prepare: q => st(q), batch: async a => { for (const x of a) await x.run(); } }, TELEGRAM_TOKEN: "x", TELEGRAM_CHAT_ID: "1" };
-let page = html, tgFails = 0, sent = [];
+let page = html, tgFails = 0, sent = [], edits = [], bodies = [], editOk = true;
 globalThis.fetch = async (url, o) => {
   if (!String(url).includes("telegram")) { if (page === null) throw Error("down"); return { ok: true, text: async () => page }; }
   if (tgFails-- > 0) throw Error("telegram down");
-  sent.push(JSON.parse(o.body).text); return { json: async () => ({ ok: true }) };
+  if (String(url).endsWith("/editMessageText")) { edits.push(JSON.parse(o.body)); return { json: async () => ({ ok: editOk }) }; }
+  bodies.push(JSON.parse(o.body)); sent.push(bodies.at(-1).text); return { json: async () => ({ ok: true, result: { message_id: bodies.length } }) };
 };
 let ip = 0;
 const poster = W => async (o, addr = "10.0.0." + ++ip) => {
@@ -75,6 +76,22 @@ assert.equal(r.cem, 12); assert.match(sent.at(-1), /Kataloqda olmayan/);
 // Telegram bir dəfə xəta versə, təkrar göndərilir
 tgFails = 1; assert.equal((await post(order(item))).telegram, true);
 
+// Status düyməsi həmin Telegram mesajını yeniləyir, düymələr qalır
+const press = async (body, i) => (await W.default.fetch(new Request(body.reply_markup.inline_keyboard.flat()[i].url), env)).status;
+const d = await post(order(item)), card = bodies.at(-1), mid = bodies.length;
+assert.equal(await press(card, 3), 200);
+assert.equal(edits.length, 1); assert.equal(edits[0].message_id, mid); assert.equal(edits[0].chat_id, "1");
+assert.match(edits[0].text, /^❌ <b>Status: Ləğv edildi<\/b>/); assert.ok(edits[0].text.endsWith(card.text));
+assert.deepEqual(edits[0].reply_markup, card.reply_markup);
+assert.equal(sql.prepare("SELECT status FROM orders WHERE no=?").get(d.no).status, "Ləğv edildi");
+await press(card, 0); assert.match(edits[1].text, /Təsdiqləndi/); assert.doesNotMatch(edits[1].text, /Ləğv edildi/); assert.equal(sent.at(-1), card.text);
+// Köhnə sifarişin mesajı tanınmır: ayrıca bildiriş gəlir
+sql.prepare("DELETE FROM order_msgs WHERE no=?").run(d.no); await press(card, 2);
+assert.match(sent.at(-1), new RegExp("Çatdırıldı.*\n.*" + d.no));
+// Saxta imza heç nəyi dəyişmir
+const bad = edits.length + sent.length; await W.default.fetch(new Request(`https://t.test/admin?a=status&no=${d.no}&st=4&s=0`), env);
+assert.equal(edits.length + sent.length, bad); assert.equal(sql.prepare("SELECT status FROM orders WHERE no=?").get(d.no).status, "Çatdırıldı");
+
 // Limitlər
 let codes = []; for (let i = 0; i < 12; i++) codes.push((await post(order(item), "9.9.9.9")).status);
 assert.deepEqual(codes, [...Array(10).fill(200), 429, 429]);
@@ -84,4 +101,4 @@ assert.equal(sql.prepare("SELECT COUNT(*) n FROM order_limits WHERE k LIKE '%551
 
 // Sayt oxunmasa, ehtiyat siyahı işləyir
 page = null; r = await poster(await load("fallback"))(order({ ...item, cem: 1 })); assert.equal(r.cem, 28.5);
-console.log(n + " məhsul/qab/çalar variantı, qiymət, nömrə, limit və Telegram yoxlamaları OK");
+console.log(n + " məhsul/qab/çalar variantı, qiymət, nömrə, limit, status və Telegram yoxlamaları OK");

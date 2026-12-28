@@ -45,7 +45,7 @@ async function sign(env, msg) {
   return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg))).slice(0, 32);
 }
 
-async function telegram(env, text, buttons) {
+async function telegram(env, text, buttons, sent = []) {
   const ids = String(env.TELEGRAM_CHAT_ID || "").split(",").map(s => s.trim()).filter(Boolean);
   let ok = false;
   for (const chat_id of ids) for (let attempt = 0; attempt < 2; attempt++) {
@@ -53,7 +53,8 @@ async function telegram(env, text, buttons) {
       const body = { chat_id, text, parse_mode: "HTML", disable_web_page_preview: true };
       if (buttons) body.reply_markup = { inline_keyboard: buttons };
       const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
-      if ((await r.json()).ok) { ok = true; break; }
+      const j = await r.json();
+      if (j.ok) { ok = true; if (j.result?.message_id) sent.push([chat_id, j.result.message_id]); break; }
     } catch {}
   }
   return ok;
@@ -69,6 +70,7 @@ async function initDb(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS addresses (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, ad TEXT, sheher TEXT, unvan TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS orders (no TEXT PRIMARY KEY, user_id INTEGER, tarix TEXT, data TEXT, cem REAL, status TEXT DEFAULT 'Yeni')`),
     db.prepare(`CREATE TABLE IF NOT EXISTS order_limits (k TEXT NOT NULL, ts INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS order_msgs (no TEXT NOT NULL, chat TEXT NOT NULL, mid INTEGER NOT NULL, metn TEXT NOT NULL, PRIMARY KEY (no, chat))`),
     db.prepare(`CREATE INDEX IF NOT EXISTS order_limits_k ON order_limits(k, ts)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS addr_user ON addresses(user_id)`)
@@ -93,6 +95,29 @@ async function newSession(env, userId) {
   const token = rand(32);
   await env.DB.prepare("INSERT INTO sessions (token, user_id, bitir) VALUES (?,?,?)").bind(token, userId, now() + SESSION_DAYS * 864e5).run();
   return token;
+}
+
+const STATUS_ICONS = ["🆕", "✅", "🚚", "📦", "❌"];
+async function statusButtons(env, base, no) {
+  const b = async (st, text) => ({ text, url: `${base}/admin?a=status&no=${no}&st=${st}&s=${await sign(env, `status|${no}|${st}`)}` });
+  return [[await b(1, "✅ Təsdiqlə"), await b(2, "🚚 Yoldadır")], [await b(3, "📦 Çatdırıldı"), await b(4, "❌ Ləğv et")]];
+}
+// Status dəyişəndə Telegram-dakı sifariş mesajının özü yenilənir. Köhnə sifarişlərin mesajı tanınmır, onlar üçün yeni mesaj gəlir.
+async function showStatus(env, base, no, st) {
+  const line = `${STATUS_ICONS[st]} <b>Status: ${STATUSES[st]}</b>`;
+  try {
+    const { results } = await env.DB.prepare("SELECT chat, mid, metn FROM order_msgs WHERE no=?").bind(no).all();
+    let shown = false;
+    for (const m of results) {
+      try {
+        const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/editMessageText`, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({ chat_id: m.chat, message_id: m.mid, text: line + "\n\n" + m.metn, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: await statusButtons(env, base, no) } }) });
+        const j = await r.json();
+        if (j.ok || /not modified/i.test(j.description || "")) shown = true;
+      } catch {}
+    }
+    if (!shown) await telegram(env, `${line}\nSifariş ${h(no)}`);
+  } catch {}
 }
 
 async function ustaRequest(env, base, u, info) {
@@ -126,6 +151,7 @@ async function admin(url, env) {
     if (!STATUSES[st] || !safeEq(s, await sign(env, `status|${no}|${st}`))) return page("Link etibarsızdır", "Bu link dəyişdirilib və ya səhvdir.", false);
     const r = await env.DB.prepare("UPDATE orders SET status=? WHERE no=?").bind(STATUSES[st], no).run();
     if (!r.meta.changes) return page("Sifariş tapılmadı", no, false);
+    await showStatus(env, url.origin, no, st);
     return page(`Status: ${STATUSES[st]}`, `Sifariş ${no} yeniləndi. Müştəri bunu profilində görəcək.`);
   }
   return page("Naməlum əməliyyat", "", false);
@@ -275,11 +301,13 @@ async function placeOrder(request, env, base, J) {
       if (u && o.yadda_saxla && t(o.unvan)) {
         await env.DB.prepare("INSERT INTO addresses (user_id, ad, sheher, unvan) VALUES (?,?,?,?)").bind(u.id, "Ünvan", t(o.sheher, 40), t(o.unvan)).run();
       }
-      const b = async st => ({ text: ["", "✅ Təsdiqlə", "🚚 Yoldadır", "📦 Çatdırıldı", "❌ Ləğv et"][st], url: `${base}/admin?a=status&no=${no}&st=${st}&s=${await sign(env, `status|${no}|${st}`)}` });
-      buttons = [[await b(1), await b(2)], [await b(3), await b(4)]];
+      buttons = await statusButtons(env, base, no);
     } catch {}
   }
-  const ok = await telegram(env, message(), buttons);
+  const sent = [], ok = await telegram(env, message(), buttons, sent);
+  if (saved) for (const [chat, mid] of sent) {
+    try { await env.DB.prepare("INSERT OR REPLACE INTO order_msgs (no, chat, mid, metn) VALUES (?,?,?,?)").bind(no, chat, mid, message()).run(); } catch {}
+  }
   return J({ ok: ok || saved, telegram: ok, no, cem: total, endirim }, ok || saved ? 200 : 502);
 }
 
