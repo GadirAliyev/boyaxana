@@ -11,7 +11,7 @@ import urllib.request
 ASCII = str.maketrans("əƏıİşŞçÇğĞöÖüÜ", "eEiIsScCgGoOuU")
 ASK = "Sizi operatora ötürüm. Telefon nömrənizi yazın, məsələn, 050 123 45 67. Nömrə yalnız operatora göndərilir."
 BAD_PHONE = "Nömrə tam deyil. Zəhmət olmasa belə yazın: 050 123 45 67."
-SENT = "Mesajınız operatora ötürüldü. Yazdığınız nömrə ilə iş saatlarında (09:00–18:00) sizinlə əlaqə saxlayacaq."
+SENT = "Mesajınız operatora ötürüldü. Yazdığınız nömrə ilə iş vaxtında (həftə içi 09:00–18:00, şənbə 15:00-a qədər) sizinlə əlaqə saxlayacaq."
 FAILED = "Mesajı operatora ötürə bilmədim. Saytın aşağısındakı əlaqə məlumatları ilə bizə yazın."
 
 # (+994 | 994 | 0) + 9 rəqəm; aralarında boşluq, tire və mötərizə ola bilər.
@@ -20,7 +20,7 @@ LIMIT = "Müraciətiniz artıq qəbul olunub. Yenisini bir saatdan sonra göndə
 RU = {
     ASK: "Передам вас оператору. Напишите номер телефона, например, 050 123 45 67. Номер увидит только оператор.",
     BAD_PHONE: "Номер неполный. Пожалуйста, напишите так: 050 123 45 67.",
-    SENT: "Сообщение передано оператору. Он свяжется с вами по указанному номеру в рабочее время (09:00–18:00).",
+    SENT: "Сообщение передано оператору. Он свяжется с вами по указанному номеру в рабочее время (будни 09:00–18:00, суббота до 15:00).",
     FAILED: "Не удалось передать сообщение оператору. Напишите нам по контактам внизу сайта.",
 }
 GOZLEYIR = {ASK, BAD_PHONE, RU[ASK], RU[BAD_PHONE]}
