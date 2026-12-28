@@ -95,6 +95,16 @@ assert.match(sent.at(-1), new RegExp("Çatdırıldı.*\n.*" + d.no));
 const bad = edits.length + sent.length; await W.default.fetch(new Request(`https://t.test/admin?a=status&no=${d.no}&st=4&s=0`), env);
 assert.equal(edits.length + sent.length, bad); assert.equal(sql.prepare("SELECT status FROM orders WHERE no=?").get(d.no).status, "Çatdırıldı");
 
+// Telegram çatmasa, sifariş növbəyə düşür, cron onu bir dəfə çatdırır
+tgFails = 2; const late = await post(order(item)); assert.equal(late.telegram, false); assert.equal(late.ok, true);
+tgFails = 2; await W.default.scheduled({}, env); assert.equal(sql.prepare("SELECT COUNT(*) n FROM order_retry").get().n, 1);
+tgFails = 0; await W.default.scheduled({}, env); assert.match(sent.at(-1), new RegExp("Gecikmiş bildiriş[\\s\\S]*" + late.no));
+const queued = sent.length; await W.default.scheduled({}, env); assert.equal(sent.length, queued);
+await press(bodies.at(-1), 3); assert.match(edits.at(-1).text, /Ləğv edildi/);
+// Köhnə mesaj surətləri silinir, sifariş qalır
+sql.prepare("UPDATE orders SET tarix='2020-01-01T00:00:00.000Z' WHERE no=?").run(late.no); await W.default.scheduled({}, env);
+assert.equal(sql.prepare("SELECT COUNT(*) n FROM order_msgs WHERE no=?").get(late.no).n, 0); assert.ok(sql.prepare("SELECT no FROM orders WHERE no=?").get(late.no));
+
 // Limitlər
 let codes = []; for (let i = 0; i < 12; i++) codes.push((await post(order(item), "9.9.9.9")).status);
 assert.deepEqual(codes, [...Array(10).fill(200), 429, 429]);

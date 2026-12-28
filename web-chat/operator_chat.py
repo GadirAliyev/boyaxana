@@ -17,12 +17,31 @@ FAILED = "Mesajı operatora ötürə bilmədim. Saytın aşağısındakı əlaq�
 # (+994 | 994 | 0) + 9 rəqəm; aralarında boşluq, tire və mötərizə ola bilər.
 LIMIT = "Müraciətiniz artıq qəbul olunub. Yenisini bir saatdan sonra göndərə bilərsiniz."
 
+RU = {
+    ASK: "Передам вас оператору. Напишите номер телефона, например, 050 123 45 67. Номер увидит только оператор.",
+    BAD_PHONE: "Номер неполный. Пожалуйста, напишите так: 050 123 45 67.",
+    SENT: "Сообщение передано оператору. Он свяжется с вами по указанному номеру.",
+    FAILED: "Не удалось передать сообщение оператору. Напишите нам по контактам внизу сайта.",
+}
+GOZLEYIR = {ASK, BAD_PHONE, RU[ASK], RU[BAD_PHONE]}
+
+
+def rusca(turns):
+    """Müştərinin son hərfli mesajı kirillə yazılıbsa, rusca cavab verilir."""
+    for text in reversed(turns[::2]):
+        if re.search(r"[^\W\d_]{2}", text):
+            return bool(re.search(r"[а-яё]{2}", text, re.I))
+    return False
+
+
 PHONE = re.compile(r"(?<!\d)(?:\+?994|0)(?:[\s()-]*\d){9}(?!\d)")
 SEBEBLER = {
-    "Şikayət": r"sikayet",
-    "Qaytarma": r"qaytarmaq iste|geri qaytar",
-    "Sifariş statusu": r"sifaris\w* (?:harada|hardadi|ne vaxt|ne zaman|gelme|gelib|gecik)",
+    "Şikayət": r"sikayet|жалоб",
+    "Qaytarma": r"qaytarmaq iste|geri qaytar|вернуть|возврат",
+    "Sifariş statusu": r"sifaris\w* (?:harada|hardadi|ne vaxt|ne zaman|gelme|gelib|gecik)"
+                       r"|(?:где|когда)[^.?!]{0,30}заказ|статус заказа",
     "Operator istəyi": r"\boperator|canli (?:insan|adam|destek)|insanla danis|"
+                       r"\bоператор|позвоните|живой человек|"
                        r"mene zeng|zeng ed(?:in|erdiniz)|menimle elaqe",
 }
 
@@ -69,15 +88,22 @@ def telegrama_gonder(text):
 def operator_isi(turns):
     """(Gemini-siz cavablanır?, Telegram-a mesaj gedəcək?)"""
     sebeb, nomre = sebeb_tap(turns[-1]), nomre_tap(turns[-1])
-    gozleyir = len(turns) >= 3 and turns[-2] in (ASK, BAD_PHONE)
+    gozleyir = len(turns) >= 3 and turns[-2] in GOZLEYIR
     gedir = bool(nomre and (sebeb or gozleyir))
     return bool(sebeb) or gedir, gedir
 
 
 def operator_cavabi(turns):
+    out = _operator_cavabi(turns)
+    if out and rusca(turns):
+        out["answer"] = RU.get(out["answer"], out["answer"])
+    return out
+
+
+def _operator_cavabi(turns):
     """Operator lazımdırsa cavab qaytarır, əks halda None (söhbət adi qaydada davam edir)."""
     message = turns[-1]
-    gozleyir = len(turns) >= 3 and turns[-2] in (ASK, BAD_PHONE)
+    gozleyir = len(turns) >= 3 and turns[-2] in GOZLEYIR
     sebeb, nomre = sebeb_tap(message), nomre_tap(message)
     if not sebeb and not gozleyir:
         return None

@@ -386,4 +386,28 @@ class Limits(unittest.TestCase):
             for raw,want in [("18,4 ₼","18,40 ₼"),("Qiyməti 9.6 ₼-dir","Qiyməti 9,60 ₼-dir"),("8 ₼, 2,5 L, 27,00 ₼","8 ₼, 2,5 L, 27,00 ₼")]:
                 say.return_value=Obj(function_calls=None,text=raw)
                 self.assertEqual(module.reply(["Antipas Boya qırmızı 2,5 L neçəyədir?"])["answer"],want)
+    def test_russian_operator(self):
+        first="Хочу поговорить с оператором";ask=op.operator_cavabi([first])["answer"]
+        self.assertIn("номер",ask);self.assertEqual(op.operator_isi([first]),(True,False))
+        self.assertIn("неполный",op.operator_cavabi([first,ask,"050 123"])["answer"])
+        with patch.object(op,"telegrama_gonder",lambda t:True):
+            self.assertIn("передано",op.operator_cavabi([first,ask,"050 123 45 67"])["answer"])
+        self.assertEqual(op.operator_isi([first,ask,"050 123 45 67"]),(True,True))
+        self.assertTrue(op.sebeb_tap("Где мой заказ?"));self.assertTrue(op.sebeb_tap("Хочу вернуть краску"))
+        self.assertFalse(op.sebeb_tap("Как сделать заказ?"));self.assertFalse(op.sebeb_tap("Нужна краска для фасада"))
+        self.assertEqual(op.operator_cavabi(["operator istəyirəm"])["answer"],op.ASK)
+    def test_price_sync(self):
+        import copy
+        html=(module.ROOT/"site/index.html").read_text(encoding="utf8")
+        self.assertEqual(module.sync_prices(html),0)
+        packs=module.PRODUCTS["PoliAkril"]["qablar"];saved=copy.deepcopy(packs)
+        try:
+            self.assertEqual(module.sync_prices(html.replace('["10 kq", 30.8]','["10 kq", 31.8]')),1)
+            self.assertIn("88,60 ₼",module.direct_estimate(["80 m² fasada iki qat ağ boya"])["answer"])
+        finally:
+            for pack,old in zip(packs,saved):pack.update(old)
+        with patch("builtins.print"):
+            self.assertEqual(module.sync_prices(html.replace('["10 kq", 30.8]','["10 kq", -1]')),0)
+            self.assertEqual(module.sync_prices(html.replace('["10 kq", 30.8]','["12 kq", 99]')),0)
+        self.assertEqual(module.sync_prices("<html></html>"),0);self.assertEqual(packs,saved)
 if __name__=="__main__":unittest.main()

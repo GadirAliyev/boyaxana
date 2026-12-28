@@ -71,6 +71,7 @@ async function initDb(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS orders (no TEXT PRIMARY KEY, user_id INTEGER, tarix TEXT, data TEXT, cem REAL, status TEXT DEFAULT 'Yeni')`),
     db.prepare(`CREATE TABLE IF NOT EXISTS order_limits (k TEXT NOT NULL, ts INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS order_msgs (no TEXT NOT NULL, chat TEXT NOT NULL, mid INTEGER NOT NULL, metn TEXT NOT NULL, PRIMARY KEY (no, chat))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS order_retry (no TEXT PRIMARY KEY, metn TEXT NOT NULL)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS order_limits_k ON order_limits(k, ts)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS addr_user ON addresses(user_id)`)
@@ -126,6 +127,23 @@ async function showStatus(env, base, no, st) {
     }
     if (!shown) await telegram(env, `${line}\nSifariş ${h(no)}`);
   } catch {}
+}
+
+// Cron (Settings → Trigger events, hər 10 dəqiqə): çatmayan sifarişləri yenidən göndərir, köhnə texniki yazıları silir.
+const SELF = "https://boyana-order.boyaxana.workers.dev", KEEP_MSG_DAYS = 60;
+async function housekeeping(env) {
+  if (!env.DB) return;
+  await initDb(env.DB);
+  const { results } = await env.DB.prepare("SELECT r.no, r.metn, o.status FROM order_retry r JOIN orders o ON o.no=r.no LIMIT 10").all();
+  for (const r of results) {
+    const sent = [];
+    if (!await telegram(env, "🔁 <b>Gecikmiş bildiriş</b>\n" + r.metn, await statusButtons(env, SELF, r.no, Math.max(0, STATUSES.indexOf(r.status))), sent)) break;
+    await env.DB.prepare("DELETE FROM order_retry WHERE no=?").bind(r.no).run();
+    for (const [chat, mid] of sent) await env.DB.prepare("INSERT OR REPLACE INTO order_msgs (no, chat, mid, metn) VALUES (?,?,?,?)").bind(r.no, chat, mid, r.metn).run();
+  }
+  // Mesaj surətində ad, nömrə və ünvan var: lazım olandan artıq saxlamırıq. Sifarişin özü silinmir.
+  await env.DB.prepare("DELETE FROM order_msgs WHERE no IN (SELECT no FROM orders WHERE tarix<?)").bind(new Date(now() - KEEP_MSG_DAYS * 864e5).toISOString()).run();
+  await env.DB.prepare("DELETE FROM sessions WHERE bitir<?").bind(now()).run();
 }
 
 async function ustaRequest(env, base, u, info) {
@@ -316,6 +334,8 @@ async function placeOrder(request, env, base, J) {
   if (saved) for (const [chat, mid] of sent) {
     try { await env.DB.prepare("INSERT OR REPLACE INTO order_msgs (no, chat, mid, metn) VALUES (?,?,?,?)").bind(no, chat, mid, message()).run(); } catch {}
   }
+  // Telegram çatmadısa, sifariş növbəyə yazılır və cron onu yenidən göndərir.
+  if (saved && !ok) try { await env.DB.prepare("INSERT OR REPLACE INTO order_retry (no, metn) VALUES (?,?)").bind(no, message()).run(); } catch {}
   return J({ ok: ok || saved, telegram: ok, no, cem: total, endirim }, ok || saved ? 200 : 502);
 }
 
@@ -411,6 +431,7 @@ async function api(request, env, url, J) {
 }
 
 export default {
+  async scheduled(event, env) { await housekeeping(env); },
   async fetch(request, env) {
     const url = new URL(request.url), origin = request.headers.get("Origin");
     const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json; charset=utf-8", ...cors(origin) } });

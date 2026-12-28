@@ -77,7 +77,7 @@ async function init(){
  $('#status').textContent=live?'':'Demo · Hazır nümunələr';
  if(live&&!catalog)log.querySelector('p').textContent='Salam! Hazırda daxili divar boyasını hesablaya bilirəm.';
  if(!live)log.querySelector('p').textContent='Salam! Boya hesablamasını görmək üçün nümunələrdən birini seçin.';
- $('footer').textContent=live?'Mesajlar Gemini-yə göndərilir. Operator üçün “operator” yazın.':(fail?'Serverə qoşulmaq olmadı. Səhifəni yeniləyib təkrar sınayın.':'Sərbəst yazışma üçün Gemini bağlantısı lazımdır.');
+ $('footer').textContent=live?'Hesab təxminidir, operator zənglə təsdiqləyir. Mesajlar Gemini-yə göndərilir. Operator üçün “operator” yazın.':(fail?'Serverə qoşulmaq olmadı. Səhifəni yeniləyib təkrar sınayın.':'Sərbəst yazışma üçün Gemini bağlantısı lazımdır.');
  form.hidden=!live;
  for(const [title,q,a] of (live&&!catalog?examples.slice(0,1):examples)){
   const btn=document.createElement('button');btn.textContent=title;
@@ -144,5 +144,7 @@ async function send(q){
 launch.onclick=()=>{show(true);init()};$('#close').onclick=()=>show(false);
 root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)show(false)});
 form.onsubmit=e=>{e.preventDefault();send(input.value.trim())};
+// Pulsuz server istifadə olunmayanda yatır: səhifə açılan kimi oyadırıq ki, müştəri çatda az gözləsin.
+if(!demo&&location.hash!=='#meslehetci')request('status').catch(()=>{});
 if(location.hash==='#meslehetci')launch.click();
 })();

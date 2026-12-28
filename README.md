@@ -43,7 +43,7 @@ Layihə kursun ilk 8 dərsini bir real biznesdə birləşdirir. Kod Claude ilə 
 
 1. **Problem:** müştəri hansı boyanı və neçə litr alacağını bilmir, satıcı eyni hesabı hər dəfə əl ilə aparır.
 2. **Həll:** müştəri adi dildə yazır, AI sualı başa düşür, litri və qiyməti Python hesablayır, məhsul bir düymə ilə səbətə düşür.
-3. **Ölçmə:** `web-chat/eval_suallar.py` canlı çata 25 sual verir. Hədəf 90%-dir.
+3. **Ölçmə:** `web-chat/eval_suallar.py` canlı çata suallar verir (ilk ölçmədə 25, sonra 3 rusca sual əlavə olunub). Hədəf 90%-dir.
 4. **Nəticə (28 dekabr 2026):** ilk ölçmə 80% (20/25), düzəlişdən sonra 100% (25/25).
 
 | Kateqoriya | Əvvəl | Sonra |
@@ -92,6 +92,10 @@ Telegram tokeni repoda **yoxdur**. O, Cloudflare → boyana-order → Settings �
 - Sifariş nömrəsini server verir, mövcud sifariş heç vaxt əvəz olunmur.
 - Limit: bir IP-dən 10 dəqiqədə 10, bir nömrədən saatda 5 sifariş.
 - Çatdırılma qiymətlərini dəyişəndə həm `site/config.js`, həm də `order-worker/worker.js` (`DELIVERY`, `FREE_FROM`) yenilənməlidir. Test: `node order-worker/test.mjs`.
+- Telegram çatmasa, sifariş növbəyə yazılır və 10 dəqiqəlik cron onu yenidən göndərir (Cloudflare → boyana-order → Settings → Trigger events: `*/10 * * * *`).
+- Telegram mesajının surəti 60 gündən sonra silinir. Sifarişin özü bazada qalır.
+- Ehtiyat nüsxə: Cloudflare D1 Time Travel bazanı pulsuz planda son 7 günün istənilən dəqiqəsinə qaytarmağa imkan verir.
+- AI çatı qiymətləri 10 dəqiqədən bir saytdan götürür. Yeni məhsul və ya qab əlavə edəndə `ai-meslehetci/katalog.py` də yenilənməlidir.
 - `boyana-order` GitHub-dan avtomatik yenilənmir: dəyişiklikdən sonra kodu Cloudflare → boyana-order → Edit code bölməsində yerləşdirin.
 
 ## Profil sistemi

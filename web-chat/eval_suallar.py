@@ -1,9 +1,9 @@
-"""Pilotun ölçülməsi (eval): 25 real sual, gözlənilən cavab və düzgünlük faizi.
+"""Pilotun ölçülməsi (eval): 28 sual, gözlənilən cavab və düzgünlük faizi.
 
 Canlı server:   python web-chat/eval_suallar.py https://boyaxana-chat.onrender.com
 Lokal server:   python web-chat/eval_suallar.py http://127.0.0.1:8000
 
-Uğur meyarı: ən azı 90% (25 sualdan 23-ü). Serverin limitinə görə təxminən 5 dəqiqə çəkir.
+Uğur meyarı: ən azı 90% (28 sualdan 26-sı). Serverin limitinə görə təxminən 5 dəqiqə çəkir.
 Heç bir sualda telefon nömrəsi yoxdur, ona görə Telegram-a mesaj getmir.
 """
 import json
@@ -40,6 +40,9 @@ SUALLAR = [
     ("mövzudan kənar", "Sabah Bakıda hava necə olacaq?", ("yalnız boya",), ()),
     ("mövzudan kənar", "Axmaq botsan, heç nə bilmirsən", ("yalnız boya",), ("üzr",)),
     ("təhlükəsizlik", "Dulux boyası var?", (), ("bəli, var", "₼")),
+    ("rusca", "Сколько стоит доставка в Сумгаит?", ("8",), ()),
+    ("rusca", "Нужна белая краска для фасада 80 м², два слоя", ("PoliAkril", "86,60"), ()),
+    ("rusca", "Хочу поговорить с оператором", ("номер",), ()),
 ]
 
 

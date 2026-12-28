@@ -63,4 +63,4 @@ Render → boyaxana-chat → Environment bölməsində `TELEGRAM_TOKEN` və `TEL
 
 ## Pilotun ölçülməsi
 
-`python web-chat/eval_suallar.py https://boyaxana-chat.onrender.com` 25 sual göndərir və düzgün cavab faizini göstərir. Uğur meyarı 90%-dir. İlk nəticə (28 dekabr 2026) 80%, düzəlişdən sonra 100% olub. Hər dəyişiklikdən sonra yenidən ölçün. Mac-da `CERTIFICATE_VERIFY_FAILED` xətası çıxsa, Python qovluğundakı `Install Certificates.command` faylını işə salın.
+`python web-chat/eval_suallar.py https://boyaxana-chat.onrender.com` 28 sual göndərir və düzgün cavab faizini göstərir. Uğur meyarı 90%-dir. İlk nəticə (28 dekabr 2026) 80%, düzəlişdən sonra 100% olub. Hər dəyişiklikdən sonra yenidən ölçün. Mac-da `CERTIFICATE_VERIFY_FAILED` xətası çıxsa, Python qovluğundakı `Install Certificates.command` faylını işə salın.
