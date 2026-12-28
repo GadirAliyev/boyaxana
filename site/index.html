@@ -579,18 +579,18 @@ $("#df").addEventListener("click",async e=>{
   const n=$("#fn").value.trim(),ph=$("#fp").value.replace(/\D/g,""),c=$("#fc").value,a=$("#fa").value.trim();
   const err=!n?"Adınızı yazın.":ph.length<9?"Düzgün telefon nömrəsi yazın.":(c!=PICK&&!a)?"Çatdırılma ünvanını yazın.":"";
   if(err){$("#ferr").textContent=err;return}
-  const total=sub()-disc()+ship(c),no="BX-"+String(Date.now()).slice(-6),pay=(document.querySelector("[name=pay]:checked")||{}).value||"Nağd",fee=cartAmounts().fee;
+  let total=sub()-disc()+ship(c),no="BX-"+String(Date.now()).slice(-6);const pay=(document.querySelector("[name=pay]:checked")||{}).value||"Nağd",fee=cartAmounts().fee;
   const note=[fee?"Cəmə daxil olan tonlama haqqı (10%) "+fmt(fee):"",$("#fm").value.trim()].filter(Boolean).join("\n");
   const items=orderItems();
   const order={no,tarix:new Date().toLocaleString("az-AZ"),ad:n,telefon:$("#fp").value.trim(),sheher:c,unvan:a,odenis:pay,qeyd:note,mehsullar:items,catdirilma:ship(c),cem:+total.toFixed(2),yadda_saxla:!!($("#fsv")&&$("#fsv").checked&&!($("#fsa")&&$("#fsa").value))};
-  const msg=`Salam! Sifariş ${no}\n`+items.map(i=>`• ${i.ad} ${i.hecm}${i.reng?" ("+i.reng+")":""}${i.kod?" kod "+i.kod:""} × ${i.say} = ${fmt(i.cem)}`).join("\n")+(disc()?`\nUsta endirimi: −${fmt(disc())}`:"")+`\nÇatdırılma: ${order.catdirilma?fmt(order.catdirilma):"pulsuz"}\nCəmi: ${fmt(order.cem)}\nAd: ${n}\nTelefon: ${order.telefon}\n${c}${a?", "+a:""}\nÖdəniş: ${pay}${note?"\nQeyd: "+note:""}`;
+  const msg=()=>`Salam! Sifariş ${no}\n`+items.map(i=>`• ${i.ad} ${i.hecm}${i.reng?" ("+i.reng+")":""}${i.kod?" kod "+i.kod:""} × ${i.say} = ${fmt(i.cem)}`).join("\n")+(disc()?`\nUsta endirimi: −${fmt(disc())}`:"")+`\nÇatdırılma: ${order.catdirilma?fmt(order.catdirilma):"pulsuz"}\nCəmi: ${fmt(total)}\nAd: ${n}\nTelefon: ${order.telefon}\n${c}${a?", "+a:""}\nÖdəniş: ${pay}${note?"\nQeyd: "+note:""}`;
   if($("#hp")&&$("#hp").value)return;
   const btn=e.target;btn.disabled=true;btn.textContent="Göndərilir…";
-  let sent=false;
-  try{const r=await fetch(C.ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",...(tok?{Authorization:"Bearer "+tok}:{})},body:JSON.stringify(order)});const j=await r.json();sent=!!(j&&j.ok)}catch(err){}
+  let sent=false,why="";
+  try{const r=await fetch(C.ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",...(tok?{Authorization:"Bearer "+tok}:{})},body:JSON.stringify(order)});const j=await r.json();sent=!!(j&&j.ok);if(sent){no=j.no||no;if(Number.isFinite(j.cem))total=j.cem}else why=(r.status==429&&j&&j.error)||""}catch(err){}
   if(sent&&me&&order.yadda_saxla)loadMe();
-  const wa=C.WHATSAPP?`https://wa.me/${C.WHATSAPP.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`:"";
-  if(!sent&&!wa){$("#ferr").textContent="Sifariş göndərilmədi. Bir az sonra yenidən cəhd edin və ya bizə zəng edin"+(C.PHONE_TEXT?": "+C.PHONE_TEXT:".");btn.disabled=false;btn.textContent="Sifarişi təsdiqlə";return}
+  const wa=C.WHATSAPP?`https://wa.me/${C.WHATSAPP.replace(/\D/g,"")}?text=${encodeURIComponent(msg())}`:"";
+  if(!sent&&!wa){$("#ferr").textContent=why||"Sifariş göndərilmədi. Bir az sonra yenidən cəhd edin"+(C.PHONE_TEXT?" və ya bizə zəng edin: "+C.PHONE_TEXT:C.EMAIL?" və ya bizə yazın: "+C.EMAIL:"")+".";btn.disabled=false;btn.textContent="Sifarişi təsdiqlə";return}
   step="done";cart=[];save();$("#cnt").textContent=0;$("#dtitle").textContent="Təşəkkürlər";
   $("#dl").innerHTML=`<div class="done"><svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33" fill="#2ec4a6"/><path d="M20 36l10 10 20-22" stroke="#fff" stroke-width="6" fill="none"/></svg><h3>${sent?"Sifariş qəbul edildi":"Son addım"}</h3><p>Nömrə: <b>${no}</b><br>Cəmi: <b>${fmt(total)}</b></p>${fee?feeLabel(fee):""}<p class="tag">${sent?esc(n)+", operatorumuz təsdiq üçün "+esc(order.telefon)+" nömrəsinə zəng edəcək."+(wa?" Sürətli təsdiq üçün sifarişi WhatsApp-a da göndərə bilərsiniz.":""):"Sifarişin bizə çatması üçün aşağıdakı düymə ilə onu WhatsApp-da göndərin."}</p>${wa?`<a class="wabtn" href="${wa}" target="_blank" rel="noopener">Sifarişi WhatsApp-da göndər</a>`:""}${sent?(me?`<p class="tag">Sifarişin statusunu profilinizdə izləyə bilərsiniz.</p><button class="lnk" id="toOrders">Sifarişlərimə bax</button>`:`<p class="tag">Profil yaradın: növbəti sifarişdə məlumatlarınız avtomatik dolacaq, sifarişləri izləyə biləcəksiniz.</p><button class="lnk" id="toReg">Profil yarat</button>`):""}</div>`;
   $("#df").innerHTML=`<button class="btn" id="again">Alış-verişə davam et</button>`;

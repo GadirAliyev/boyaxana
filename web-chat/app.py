@@ -92,6 +92,8 @@ Azərbaycan dilində bir-iki qısa cümlə yaz. Yalnız verilən suala cavab ver
 Ulduz, başlıq, link, texniki izah və proses haqqında sözlər yazma.
 Müştəri yerini və məqsədini deməyibsə, bir aydınlaşdırıcı sual ver.
 Məsələn, 'bağ evi' deyəndə soruş: 'Daxili divarları, yoxsa fasadı boyayacaqsınız?'
+Hər dəfə müştərinin son mesajına cavab ver, əvvəlki cavabını təkrarlama. Kataloqda olmayan
+marka soruşulanda həmin markanın bizdə olmadığını de.
 Son düzəlişi əsas götür. Təkrar sual vermə. Sahə yalnız hesablama üçün lazımdır.
 Yalnız aşağıdakı kataloqdan seç. Daxili divar, nəm otaq, fasad və tavan üçün
 mehsul_tovsiye_et çağır. Digər səthlərdə təsvirə uyğun məhsulu seç.
@@ -415,6 +417,21 @@ def named_pack(turns):
     return None
 
 
+def reply_once_more(turns):
+    """Gemini bəzən müvəqqəti xəta və ya boş cavab qaytarır: bir dəfə təkrar cəhd edirik."""
+    started = time.monotonic()
+    for attempt in range(2):
+        try:
+            return reply(turns)
+        except Exception as error:
+            # Loga yalnız xətanın növü və kodu yazılır, müştərinin mesajı yazılmır.
+            print("Çat xətası:", type(error).__name__, getattr(error, "code", "") or "",
+                  f"cəhd {attempt + 1}", flush=True)
+            if attempt or time.monotonic() - started > 25:
+                raise
+            time.sleep(1)
+
+
 def reply(turns):
     handoff = operator_cavabi(turns)
     if handoff:
@@ -574,7 +591,7 @@ async def chat(req:Request):
     if not geminisiz and not gunluk_icaze(ip):
         return {"answer": GUNLUK_DOLUB, "cart": ""}
     try:
-        return await run_in_threadpool(reply,turns)
+        return await run_in_threadpool(reply_once_more,turns)
     except Exception:
         raise HTTPException(502) from None
 

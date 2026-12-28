@@ -47,6 +47,13 @@ Sayt GitHub-a qoşulub (`wrangler.jsonc`): `main` budağına hər push-dan sonra
 ## Gizli məlumatlar
 Telegram tokeni repoda **yoxdur**. O, Cloudflare → boyana-order → Settings → Variables and Secrets bölməsində saxlanılır (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`).
 
+## Sifarişin qorunması
+- Qiyməti server hesablayır: `order-worker/worker.js` kataloqu canlı saytdan oxuyur (5 dəqiqə yadda saxlayır), oxunmasa, faylın içindəki ehtiyat siyahını işlədir. Müştəridən gələn məbləğ fərqlidirsə, Telegram mesajında ⚠️ görünür.
+- Sifariş nömrəsini server verir, mövcud sifariş heç vaxt əvəz olunmur.
+- Limit: bir IP-dən 10 dəqiqədə 10, bir nömrədən saatda 5 sifariş.
+- Çatdırılma qiymətlərini dəyişəndə həm `site/config.js`, həm də `order-worker/worker.js` (`DELIVERY`, `FREE_FROM`) yenilənməlidir. Test: `node order-worker/test.mjs`.
+- `boyana-order` GitHub-dan avtomatik yenilənmir: dəyişiklikdən sonra kodu Cloudflare → boyana-order → Edit code bölməsində yerləşdirin.
+
 ## Profil sistemi
 - Giriş: telefon + parol (parollar PBKDF2 ilə şifrələnir, 5 səhv cəhddən sonra 10 dəqiqəlik blok).
 - Profil: ad, e-poçt, doğum ili (yaş), cins; saxlanmış ünvanlar; sifariş tarixçəsi və təkrar sifariş.

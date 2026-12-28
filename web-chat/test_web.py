@@ -336,4 +336,19 @@ class Limits(unittest.TestCase):
         fake.Client.return_value.__enter__.return_value.chats.create.return_value.send_message.return_value=Obj(function_calls=None,text="MOVZUDAN_KENAR.")
         with patch.dict(sys.modules,{"google":Obj(genai=fake),"google.genai":fake}):
             self.assertEqual(module.reply(["Fransanın paytaxtı haradır?"])["answer"],module.KENAR_CAVAB)
+    def test_retry(self):
+        def flaky(fails):
+            calls=[]
+            def fn(turns):
+                calls.append(turns)
+                if len(calls)<=fails:raise ValueError("gizli mesaj")
+                return {"answer":"ok"}
+            return fn,calls
+        with patch.object(module.time,"sleep",lambda _:None),patch("builtins.print") as log:
+            fn,calls=flaky(1)
+            with patch.object(module,"reply",fn):self.assertEqual(module.reply_once_more(["x"]),{"answer":"ok"})
+            self.assertEqual(len(calls),2);self.assertNotIn("gizli",str(log.call_args_list))
+            fn,calls=flaky(9)
+            with patch.object(module,"reply",fn),self.assertRaises(ValueError):module.reply_once_more(["x"])
+            self.assertEqual(len(calls),2)
 if __name__=="__main__":unittest.main()
