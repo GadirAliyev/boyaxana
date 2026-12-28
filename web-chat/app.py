@@ -417,6 +417,82 @@ def named_pack(turns):
     return None
 
 
+# Məhsul (və ya aydın səth) və m² bir mesajda deyilibsə, hesabı modelsiz aparırıq: model bəzən
+# artıq sual verir və ya başqa məhsul seçir. Tanınmayan söz olan kimi mesaj Gemini-yə gedir.
+all_names = terms(PRODUCTS)
+ready_names = terms(("Ağ", "Qara", "Yaşıl", "Mavi", "Sarı", "Qırmızı", "Boz"))
+AREA = re.compile(r"(?<![\d.,])(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:m²|m2|kv\.?\s*m(?:etr)?|kvadrat(?:\s*metr)?)(?![\w²])")
+COATS = re.compile(r"\b([1-4]|bir|iki|uc|dord)\s*qat\b")
+COAT_WORDS = {"bir": 1, "iki": 2, "uc": 3, "dord": 4}
+SURFACES = (("fasad", r"\bfasad|\bxarici|\beksteryer"), ("tavan", r"\btavan"),
+            ("nəm", r"\bhamam|\bmetbex|\bnem\b"), ("daxili", r"\bdaxili|\binteryer"))
+KNOWN_WORDS = re.compile(r"(?:boya|lazim|hesabla|isteyir|ucun|reng|fasad|xarici|eksteryer|divar|daxili|interyer|tavan|"
+                         r"hamam|metbex|metal|qapi|parket|salam|mene|qeder|litr|sahe|xahis|zehmet|olmasa)[a-z]*|"
+                         r"ne|nece|nem|ve|ile|bu|de|da|a|e|ya|ye|m")
+
+
+def direct_estimate(turns):
+    text = colour_key(turns[-1])
+    names, areas, coats = all_names(text), AREA.findall(text), COATS.findall(text)
+    if len(names) > 1 or len(coats) > 1 or CODE.search(text) or "baza" in text:
+        return None
+    name = names[0] if names else ""
+    rest = COATS.sub(" ", text.replace(colour_key(name), " ") if name else text)
+    args = {}
+    if len(areas) == 1:
+        args["sahe_m2"] = float(areas[0].replace(",", "."))
+        rest = AREA.sub(" ", rest)
+    elif not areas:
+        for pattern in MEASURES:
+            parts = list(pattern.finditer(rest))
+            dims = {("perimetr" if p["label"].startswith("p") else "hundurluk"):
+                    float(p["value"].replace(",", ".")) for p in parts}
+            if len(parts) == len(dims) == 2:
+                args, rest = dims, pattern.sub(" ", rest)
+                break
+    if not args or min(args.values()) <= 0:
+        return None
+    m = PRODUCTS.get(name)
+    colours = shade_names if not m or painted(m) else ready_names
+    shades = colours(rest)
+    for shade in shades:
+        rest = re.sub(r"\b" + re.escape(colour_key(shade)) + r"\b", " ", rest)
+    words = re.findall(r"[^\W_]+", rest)
+    if len(set(shades)) > 1 or not all(KNOWN_WORDS.fullmatch(w) for w in words):
+        return None
+    places = [place for place, pattern in SURFACES if re.search(pattern, text)]
+    earlier = colour_key(" ".join(turns[:-1]))
+    if len(places) > 1 or (not shades and shade_names(earlier)):
+        return None
+    shade = shades[0] if shades else ""
+    if not m:
+        # Məhsul deyilməyib: yalnız səth aydındırsa və əvvəl başqa məhsuldan danışılmayıbsa.
+        if not places or all_names(earlier) or re.search(r"\bmetal|\bparket|\bqapi|budce|ucuz|premium|ekonom", text + " " + earlier):
+            return None
+        shade = shade or "Ağ"
+        name = checked_call("mehsul_tovsiye_et", dict(yer=places[0], reng=shade)).get("mehsul", "")
+        m = PRODUCTS.get(name)
+        if not m:
+            return None
+    water = m["kateqoriya"] in ("int", "ext")
+    if not water and m["kateqoriya"] != "ast" and (places or "divar" in text):
+        return None     # Məsələn, "divara mat boya" sintetik Mat Boya demək deyil.
+    if water and not shade and painted(m):
+        shade = "Ağ"
+    if coats:
+        count = COAT_WORDS.get(coats[0]) or int(coats[0])
+    else:
+        count = 1 if m["kateqoriya"] == "ast" else 2
+    data = checked_call("boya_hesabla", dict(mehsul_adi=name, yer=places[0] if places else "",
+                                            reng=shade, qat_sayi=count, **args))
+    if data.get("serfiyyat_yoxdur"):
+        return pack_options(data)
+    if not data.get("qablar"):
+        return None
+    return offer(name, data["lazim_olan_litr"], data["qablar"], turns[-1], coats=count,
+                 turns=turns, reng=shade, estimate=data["texmini_norma"], geometry=data)
+
+
 def reply_once_more(turns):
     """Gemini bəzən müvəqqəti xəta və ya boş cavab qaytarır: bir dəfə təkrar cəhd edirik."""
     started = time.monotonic()
@@ -437,7 +513,7 @@ def reply(turns):
     if handoff:
         return handoff
     turns = [nomresiz(t) for t in turns]
-    shortcut = cart_followup(turns) or named_pack(turns) or dimension_followup(turns)
+    shortcut = cart_followup(turns) or named_pack(turns) or dimension_followup(turns) or direct_estimate(turns)
     if shortcut:
         return shortcut
     from google import genai
@@ -463,6 +539,8 @@ def reply(turns):
                 text=(result.text or "").replace("**","").strip()[:2300]
                 if not text:
                     raise ValueError()
+                # Qiymət həmişə iki rəqəmlə: 18,4 ₼ → 18,40 ₼
+                text = re.sub(r"(?<![\d.,])(\d+)[.,](\d)(?=\s*(?:₼|manat|AZN))", r"\1,\g<2>0", text)
                 if KENAR in text:
                     text = KENAR_CAVAB
                 return {"answer":text,"cart":""}

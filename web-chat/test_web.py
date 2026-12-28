@@ -351,4 +351,39 @@ class Limits(unittest.TestCase):
             fn,calls=flaky(9)
             with patch.object(module,"reply",fn),self.assertRaises(ValueError):module.reply_once_more(["x"])
             self.assertEqual(len(calls),2)
+    def test_direct_estimate(self):
+        for text, product, price in [
+            ("80 m² fasada iki qat ağ boya lazımdır","PoliAkril · Ağ","86,60 ₼"),
+            ("Fasad, hündürlük 6 m, perimetr 120 m, iki qat ağ","PoliAkril · Ağ","690,10 ₼"),
+            ("salam, 80 kv.m fasad ucun 2 qat ag boya","PoliAkril · Ağ","86,60 ₼"),
+            ("40 m² divara bir qat Premier Astar hesabla","Premier Astar","27,00 ₼"),
+            ("premier astar 40m2 lazimdir","Premier Astar","27,00 ₼"),
+            ("12 m² metal qapıya iki qat qara Parlaq Boya hesabla","Parlaq Boya · Qara","44,20 ₼"),
+            ("20 m² parketə iki qat Parket Lak Parlaq hesabla","Parket Lak Parlaq","29,20 ₼"),
+            ("50 m² daxili divara iki qat ağ Ultra hesabla","Ultra · Ağ","78,10 ₼"),
+            ("Hamamda 30 m² divara iki qat ağ PoliSutut hesabla","PoliSutut · Ağ","36,40 ₼")]:
+            out=module.direct_estimate([text])
+            self.assertIsNotNone(out,text)
+            self.assertEqual(out["answer"].split("\n")[0],product);self.assertIn(price,out["answer"])
+            self.assertTrue(out["cart"].startswith("add="))
+            self.assertEqual(module.cart_followup([text,out["answer"],"bəli"])["cart"],out["cart"])
+        dark=module.direct_estimate(["80 m² fasada iki qat tünd yaşıl boya"])
+        self.assertIn("tonlama (10%)",dark["answer"])
+        # Qeyri-müəyyən və ya daha mürəkkəb mesajlar modelə qalır
+        for text in ["120 m² mənzil, daxili divar, iki qat açıq bej","80 m² divara boya lazımdır",
+                     "50 m² divara mat boya lazımdır","12 m² metal qapıya Parlaq Boya hesabla",
+                     "80 m² fasada ucuz boya","80 m² fasada Ultra hesabla","Ultra, yoxsa PoliPlus 50 m² üçün?",
+                     "Fasad 80 m², tavan 20 m²","80 m² fasada astar və boya","12 m² metal qapıya boya",
+                     "5 × 4 m otağın tavanı üçün iki qat ağ boya hesabla","80 m² fasada duzlu havaya davamlı boya",
+                     "0 m² fasada ağ boya","99999 m² fasad","80 m² fasada 50% endirimlə boya"]:
+            self.assertIsNone(module.direct_estimate([text]),text)
+        self.assertIsNone(module.direct_estimate(["Polisilan istəyirəm","Sahə neçə m²-dir?","80 m² fasad"]))
+        self.assertIsNone(module.direct_estimate(["Tünd göy istəyirəm","Sahə neçə m²-dir?","Ultra 50 m²"]))
+    def test_price_format(self):
+        fake=Obj(Client=MagicMock(),types=Obj(GenerateContentConfig=Obj,AutomaticFunctionCallingConfig=Obj,HttpOptions=Obj))
+        say=fake.Client.return_value.__enter__.return_value.chats.create.return_value.send_message
+        with patch.dict(sys.modules,{"google":Obj(genai=fake),"google.genai":fake}):
+            for raw,want in [("18,4 ₼","18,40 ₼"),("Qiyməti 9.6 ₼-dir","Qiyməti 9,60 ₼-dir"),("8 ₼, 2,5 L, 27,00 ₼","8 ₼, 2,5 L, 27,00 ₼")]:
+                say.return_value=Obj(function_calls=None,text=raw)
+                self.assertEqual(module.reply(["Antipas Boya qırmızı 2,5 L neçəyədir?"])["answer"],want)
 if __name__=="__main__":unittest.main()
