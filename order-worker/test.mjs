@@ -76,15 +76,18 @@ assert.equal(r.cem, 12); assert.match(sent.at(-1), /Kataloqda olmayan/);
 // Telegram bir dəfə xəta versə, təkrar göndərilir
 tgFails = 1; assert.equal((await post(order(item))).telegram, true);
 
-// Status düyməsi həmin Telegram mesajını yeniləyir, düymələr qalır
+// Status düyməsi həmin Telegram mesajını yeniləyir, basılmış düymələr itir
 const press = async (body, i) => (await W.default.fetch(new Request(body.reply_markup.inline_keyboard.flat()[i].url), env)).status;
 const d = await post(order(item)), card = bodies.at(-1), mid = bodies.length;
 assert.equal(await press(card, 3), 200);
 assert.equal(edits.length, 1); assert.equal(edits[0].message_id, mid); assert.equal(edits[0].chat_id, "1");
 assert.match(edits[0].text, /^❌ <b>Status: Ləğv edildi<\/b>/); assert.ok(edits[0].text.endsWith(card.text));
-assert.deepEqual(edits[0].reply_markup, card.reply_markup);
+const names = e => e.reply_markup.inline_keyboard.flat().map(x => x.text.split(" ").slice(1).join(" "));
+assert.deepEqual(names(card), ["Təsdiqlə", "Yoldadır", "Çatdırıldı", "Ləğv et"]); assert.deepEqual(names(edits[0]), ["Geri qaytar"]);
 assert.equal(sql.prepare("SELECT status FROM orders WHERE no=?").get(d.no).status, "Ləğv edildi");
-await press(card, 0); assert.match(edits[1].text, /Təsdiqləndi/); assert.doesNotMatch(edits[1].text, /Ləğv edildi/); assert.equal(sent.at(-1), card.text);
+assert.equal(await press(edits[0], 0), 200); assert.match(edits.at(-1).text, /Status: Yeni/); assert.deepEqual(names(edits.at(-1)), names(card));
+await press(card, 1); assert.deepEqual(names(edits.at(-1)), ["Çatdırıldı", "Ləğv et"]); edits.splice(1);
+await press(card, 0); assert.deepEqual(names(edits[1]), ["Yoldadır", "Çatdırıldı", "Ləğv et"]); assert.match(edits[1].text, /Təsdiqləndi/); assert.doesNotMatch(edits[1].text, /Ləğv edildi/); assert.equal(sent.at(-1), card.text);
 // Köhnə sifarişin mesajı tanınmır: ayrıca bildiriş gəlir
 sql.prepare("DELETE FROM order_msgs WHERE no=?").run(d.no); await press(card, 2);
 assert.match(sent.at(-1), new RegExp("Çatdırıldı.*\n.*" + d.no));

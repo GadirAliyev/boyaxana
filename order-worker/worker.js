@@ -98,9 +98,17 @@ async function newSession(env, userId) {
 }
 
 const STATUS_ICONS = ["🆕", "✅", "🚚", "📦", "❌"];
-async function statusButtons(env, base, no) {
+// Yalnız növbəti mümkün addımlar göstərilir. Bağlanmış sifarişdə təkcə "Geri qaytar" qalır (səhvən basılanda lazımdır).
+async function statusButtons(env, base, no, current = 0) {
   const b = async (st, text) => ({ text, url: `${base}/admin?a=status&no=${no}&st=${st}&s=${await sign(env, `status|${no}|${st}`)}` });
-  return [[await b(1, "✅ Təsdiqlə"), await b(2, "🚚 Yoldadır")], [await b(3, "📦 Çatdırıldı"), await b(4, "❌ Ləğv et")]];
+  if (current >= 3) return [[await b(0, "↩️ Geri qaytar")]];
+  const next = [];
+  if (current < 1) next.push(await b(1, "✅ Təsdiqlə"));
+  if (current < 2) next.push(await b(2, "🚚 Yoldadır"));
+  next.push(await b(3, "📦 Çatdırıldı"), await b(4, "❌ Ləğv et"));
+  const rows = [];
+  while (next.length) rows.push(next.splice(0, 2));
+  return rows;
 }
 // Status dəyişəndə Telegram-dakı sifariş mesajının özü yenilənir. Köhnə sifarişlərin mesajı tanınmır, onlar üçün yeni mesaj gəlir.
 async function showStatus(env, base, no, st) {
@@ -111,7 +119,7 @@ async function showStatus(env, base, no, st) {
     for (const m of results) {
       try {
         const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/editMessageText`, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(8000),
-          body: JSON.stringify({ chat_id: m.chat, message_id: m.mid, text: line + "\n\n" + m.metn, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: await statusButtons(env, base, no) } }) });
+          body: JSON.stringify({ chat_id: m.chat, message_id: m.mid, text: line + "\n\n" + m.metn, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: await statusButtons(env, base, no, st) } }) });
         const j = await r.json();
         if (j.ok || /not modified/i.test(j.description || "")) shown = true;
       } catch {}
